@@ -43,8 +43,19 @@ Consequences for the design:
    Supabase and stock is reserved locally until the next sync. Someone (or an Acrium
    feature) has to adjust stock in Acrium. Open question 1.
 3. **`cost` is never requested.** The key stays server-side only.
-4. Which product page a part belongs on (equipment vs part) is driven by `category`
-   unless Acrium has a better field. Open question 3.
+4. Which product page a part belongs on (equipment vs part) is driven by `category`,
+   which is free text. Acrium has no type field, so this needs a naming convention
+   (for example `Machine: Cone crusher` / `Part: Screen panel`). Open question 3.
+5. **Product photos cannot come from the API.** `images` returns paths inside Acrium's
+   private media bucket, not public URLs, and the API has no way to download them.
+   Photos must be uploaded to the site separately (admin upload into Supabase Storage)
+   until Acrium exposes them. Blender renders cover category-level imagery meanwhile.
+6. The rate limit is per client IP and returns HTTP 429. The sync job backs off on 429
+   and keeps serving the last good copy.
+7. No currency field; USD assumed. `price` arrives as a number but is parsed defensively.
+
+Confirmed by the Acrium Atlas session from the server code: no write route, no
+webhooks, polling only.
 
 ## 4. Data model (Supabase)
 
@@ -144,9 +155,11 @@ section 10.
 
 ## 10. Open questions and blockers
 
-1. **Stock after a sale.** The API cannot write. Options: (a) Acrium adds an
-   order/stock-adjust endpoint, (b) the site emails/queues orders and staff adjust
-   stock, (c) a server-side bridge. Asked the Atlas session; awaiting reply.
+1. **Stock after a sale.** Confirmed: no key-authenticated write path exists. Options:
+   (a) Acrium adds an order/stock-adjust endpoint (a product decision for Ethyn),
+   (b) the site queues orders and a person or an AI on the Acrium MCP adjusts stock,
+   (c) checkout runs through Shopify, whose orders Acrium already syncs.
+   Default until decided: (b), with stock reserved locally between syncs.
 2. **Supabase org.** The only org visible is "Acrium Labs". Is that the right home, or
    does Crusher Life get its own? Nothing will be created until you say which.
 3. **Equipment vs parts split.** Which Acrium field marks a whole machine?
@@ -159,3 +172,4 @@ section 10.
    if a user and their workspace are both in groups. Dollar discounts assumed per unit,
    not per order. Confirm.
 8. **Logo, contact details, domain.**
+9. **Product photos**: who supplies them, given the API cannot (section 3, item 5)?
