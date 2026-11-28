@@ -1,0 +1,242 @@
+{
+  "generated": "2026-11-28T16:53:19Z",
+  "page_background": "#0B0D10",
+  "note": "Every image/video border is exactly #0B0D10 (rgb 11,13,16); place them on that background for seamless edges. Turntables loop seamlessly. Hero intro: play hero-lights-on once (muted, playsinline), poster hero-off, end on hero-on.",
+  "files": [
+    {
+      "path": "/media/hero/hero-lights-on-mobile.mp4",
+      "bytes": 192066,
+      "type": "video",
+      "width": 1080,
+      "height": 1350,
+      "codec": "h264",
+      "fps": 30.0,
+      "frames": 68,
+      "duration": 2.267,
+      "audio": false
+    },
+    {
+      "path": "/media/hero/hero-lights-on-mobile.webm",
+      "bytes": 114053,
+      "type": "video",
+      "width": 1080,
+      "height": 1350,
+      "codec": "vp9",
+      "fps": 30.0,
+      "frames": 68,
+      "duration": 2.267,
+      "audio": false
+    },
+    {
+      "path": "/media/hero/hero-lights-on.mp4",
+      "bytes": 289363,
+      "type": "video",
+      "width": 1920,
+      "height": 1080,
+      "codec": "h264",
+      "fps": 30.0,
+      "frames": 68,
+      "duration": 2.267,
+      "audio": false
+    },
+    {
+      "path": "/media/hero/hero-lights-on.webm",
+      "bytes": 148319,
+      "type": "video",
+      "width": 1920,
+      "height": 1080,
+      "codec": "vp9",
+      "fps": 30.0,
+      "frames": 68,
+      "duration": 2.267,
+      "audio": false
+    },
+    {
+      "path": "/media/hero/hero-off-mobile.webp",
+      "bytes": 2936,
+      "type": "image",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "path": "/media/hero/hero-off.webp",
+      "bytes": 4092,
+      "type": "image",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "/media/hero/hero-on-mobile.webp",
+      "bytes": 51776,
+      "type": "image",
+      "width": 1080,
+      "height": 1350
+    },
+    {
+      "path": "/media/hero/hero-on.webp",
+      "bytes": 71424,
+      "type": "image",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "path": "/media/models/cone-crusher-turn.mp4",
+      "bytes": 384977,
+      "type": "video",
+      "width": 960,
+      "height": 720,
+      "codec": "h264",
+      "fps": 30.0,
+      "frames": 120,
+      "duration": 4.0,
+      "audio": false
+    },
+    {
+      "path": "/media/models/cone-crusher-turn.webm",
+      "bytes": 467008,
+      "type": "video",
+      "width": 960,
+      "height": 720,
+      "codec": "vp9",
+      "fps": 30.0,
+      "frames": 120,
+      "duration": 4.0,
+      "audio": false
+    },
+    {
+      "path": "/media/models/cone-crusher.webp",
+      "bytes": 69536,
+      "type": "image",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "/media/models/conveyor-turn.mp4",
+      "bytes": 421836,
+      "type": "video",
+      "width": 960,
+      "height": 720,
+      "codec": "h264",
+      "fps": 30.0,
+      "frames": 120,
+      "duration": 4.0,
+      "audio": false
+    },
+    {
+      "path": "/media/models/conveyor-turn.webm",
+      "bytes": 479380,
+      "type": "video",
+      "width": 960,
+      "height": 720,
+      "codec": "vp9",
+      "fps": 30.0,
+      "frames": 120,
+      "duration": 4.0,
+      "audio": false
+    },
+    {
+      "path": "/media/models/conveyor.webp",
+      "bytes": 61040,
+      "type": "image",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "/media/models/idler-roller.webp",
+      "bytes": 27040,
+      "type": "image",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "/media/models/jaw-crusher.webp",
+      "bytes": 55000,
+      "type": "image",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "/media/models/liner-set.webp",
+      "bytes": 38420,
+      "type": "image",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "/media/models/screen-deck-turn.mp4",
+      "bytes": 795275,
+      "type": "video",
+      "width": 960,
+      "height": 720,
+      "codec": "h264",
+      "fps": 30.0,
+      "frames": 120,
+      "duration": 4.0,
+      "audio": false
+    },
+    {
+      "path": "/media/models/screen-deck-turn.webm",
+      "bytes": 1008246,
+      "type": "video",
+      "width": 960,
+      "height": 720,
+      "codec": "vp9",
+      "fps": 30.0,
+      "frames": 120,
+      "duration": 4.0,
+      "audio": false
+    },
+    {
+      "path": "/media/models/screen-deck.webp",
+      "bytes": 129144,
+      "type": "image",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "/media/models/screen-panel-turn.mp4",
+      "bytes": 519803,
+      "type": "video",
+      "width": 960,
+      "height": 720,
+      "codec": "h264",
+      "fps": 30.0,
+      "frames": 120,
+      "duration": 4.0,
+      "audio": false
+    },
+    {
+      "path": "/media/models/screen-panel-turn.webm",
+      "bytes": 592500,
+      "type": "video",
+      "width": 960,
+      "height": 720,
+      "codec": "vp9",
+      "fps": 30.0,
+      "frames": 120,
+      "duration": 4.0,
+      "audio": false
+    },
+    {
+      "path": "/media/models/screen-panel.webp",
+      "bytes": 80916,
+      "type": "image",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "path": "/brand/logo.svg",
+      "bytes": 1254,
+      "type": "svg",
+      "width": 357.0,
+      "height": 64.0
+    },
+    {
+      "path": "/brand/mark.svg",
+      "bytes": 306,
+      "type": "svg",
+      "width": 64.0,
+      "height": 64.0
+    }
+  ]
+}
