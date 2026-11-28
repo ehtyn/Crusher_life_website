@@ -18,7 +18,7 @@ sells and repairs whole machines, and does custom-engineered fixes.
 | Discounts | Percent, or dollars off per unit; each rule targets a type of item |
 | Order reference | Buyer can attach their own order/PO number and a note to any order |
 | Brand | "Crusher Life". Placeholder logo. No phone or email |
-| Colours | Primary carbon black, secondary ice grey, accent cobalt blue |
+| Colours | Primary carbon black #0B0D10, secondary ice grey #DCE3EA, accent cobalt blue #1F4FD8 |
 | Text | Minimal. Each page: one header and at most one paragraph |
 | 3D | Modelled and rendered in Blender |
 
@@ -35,17 +35,15 @@ live is then: apply migrations to the real project, set the real keys.
 
 ## 3. Acrium API
 
-Today (live, documented at acriumautomated.com/docs/api): one route,
-`POST /api/v1/` with `api_id` and `api_key` in the JSON body. Read-only inventory.
-
-Being added by the Acrium team (summary only; final shapes pending):
+Live, documented at acriumautomated.com/docs/api: one route, `POST /api/v1/` with
+`api_id` and `api_key` in the JSON body. Read and write.
 
 | Call | Use on this site |
 |---|---|
 | `grab_products` with `updated_since`, `limit`, `cursor` | Scheduled sync into the `products` table |
-| `create_order` | Called after Stripe confirms payment. Atomic stock decrement, never below 0, idempotent on our order id, 409 on insufficient stock |
-| `cancel_order` | Refunds and failed payments; restores stock |
-| `grab_image_url` | Signed URL, used once per image to copy the photo into Supabase Storage |
+| `create_order` | Called after Stripe confirms payment. Atomic stock decrement, never below 0, idempotent on `<order id>:<attempt>` (first result is stored per key, 409 included), 409 on insufficient stock |
+| `cancel_order` | Refunds and failed payments; restores stock; 409 `order_not_pending` flags admin |
+| `grab_image_url` | Signed URL (15 min), used once per image to copy the photo into Supabase Storage |
 | `save_lead` | Machine and engineering inquiry forms also land in Acrium's leads list |
 
 Rules the site follows:
@@ -59,8 +57,10 @@ Rules the site follows:
 5. Machine versus part is read from `category` by convention (`Machine...` /
    `Part...`). Acrium has no type field.
 6. The Acrium connector is written behind one interface with a seed-data
-   implementation, and the real one is built only against the final examples the
-   Acrium team sends. Nothing else waits on it.
+   implementation (default, tests) and an HTTP implementation, selected by `ACRIUM_MODE`.
+7. Rate limit 60/min per api_id (429 + `Retry-After`). Writes return 403
+   `write_not_allowed` until "Allow writes" is on: shown as a config error in
+   `/api/health` and the admin inbox; the paid order is kept and retried.
 
 ## 4. Data model (Supabase)
 
@@ -144,7 +144,13 @@ spotlight 45 degrees above and in front falling off into black, faint ice-grey r
 
 Outputs per model: a hero still (AVIF/WebP), a short turntable loop (WebM/MP4), and a
 compressed `.glb` kept for a possible interactive viewer later. The site ships stills
-and loops only. Each model is a Python script in `assets/blender/`, so every render is
+and loops only.
+
+Homepage intro: the page opens on the dark hero (`hero-off.webp` poster), then the
+lights turn on (`hero-lights-on` plays once, muted, ~2.5 s) and holds on `hero-on.webp`
+while the header and paragraph fade up. Reduced motion or save-data: lit still only.
+Missing video: CSS dark-to-lit reveal over the still; missing stills: CSS spotlight.
+Mobile (1080x1350) variants use a `-mobile` suffix. Each model is a Python script in `assets/blender/`, so every render is
 reproducible.
 
 ## 8. Team
@@ -204,7 +210,6 @@ When something breaks
 2. Stripe account keys. Tax rates and freight rules entered in the admin panel.
 3. Crusher Life workspace in Acrium, an API key with "Allow writes", and inventory
    entered with the `Machine` / `Part` category convention.
-4. Final Acrium write-API examples from the Acrium team.
-5. Real logo, contact details, domain.
-6. A Vercel project connected to this repository (owner's account), with
+4. Real logo, contact details, domain.
+5. A Vercel project connected to this repository (owner's account), with
    environment variables set.

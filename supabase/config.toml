@@ -1,0 +1,8 @@
+# Minimal Supabase CLI config. Migrations live in supabase/migrations/.
+project_id = "crusher-life"
+
+[db]
+major_version = 16
+
+[auth]
+site_url = "http://localhost:3000"

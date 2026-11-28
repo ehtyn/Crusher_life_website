@@ -13,3 +13,5 @@ Assumptions made where PLAN.md is silent. One line each.
 - Non-admins who open `/admin` get a 404 (the admin area is not advertised); signed-out visitors are sent to sign in.
 - Machines are never sold through the cart, even if a machine SKU is added; they are inquiry-only.
 - Human order reference is `CL-<number>` starting at 1001; it is sent to Acrium as `external_ref`, our order UUID as `idempotency_key`.
+- Acrium create_order idempotency key is `<order uuid>:<acrium_key_attempt>`; network/timeout retries reuse it, only a definitive insufficient_stock rejection increments the attempt (Acrium stores the first result per key, 409 included).
+- Acrium 403 write_not_allowed is a configuration error: the paid order stays `pending_fulfilment` with attention_kind `config`, surfaced in /api/health and the admin inbox.
