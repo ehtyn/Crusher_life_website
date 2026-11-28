@@ -159,7 +159,8 @@ def build_panel(parent, name):
 
     # under-structure: perimeter skirt + reinforcing ribs (one object)
     bm = bmesh.new()
-    zc, h = -(T_DECK + T_ALL) / 2, T_ALL - T_DECK + 0.002
+    h = T_ALL - T_DECK + 0.001
+    zc = -T_ALL + h / 2
     sk = 0.018
     add_box(bm, (-(SX / 2 - sk / 2), 0, zc), (sk, SY, h))
     add_box(bm, ((SX / 2 - sk / 2), 0, zc), (sk, SY, h))

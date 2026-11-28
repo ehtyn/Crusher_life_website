@@ -540,19 +540,26 @@ def build_base(root):
     xd = [c_[1] for c_ in cols if c_[0].startswith("D")][0]
     for sy in (-1, 1):
         tag = "L" if sy < 0 else "R"
-        rig.box(f"{SLUG}_tie{tag}", (xd - xf - 0.26, 0.16, 0.20),
-                ((xf + xd) / 2, sy * SPRING_Y, 0.30), "graphite_paint", root, bevel=0.005)
-        # diagonal brace on the tall (feed) column pair side
+        rig.box(f"{SLUG}_tie{tag}", (xd - xf - 0.26, 0.16, 0.16),
+                ((xf + xd) / 2, sy * SPRING_Y, 0.18), "graphite_paint", root, bevel=0.005)
     zf_cap = [c_[3] for c_ in cols if c_[0].startswith("F")][0]
+    for sy in (-1, 1):
+        # knee brace: tall feed column down to the tie beam
+        p0 = Vector((xf + 0.13, zf_cap - 0.55))
+        p1 = Vector((xf + 1.0, 0.26))
+        d = p1 - p0
+        rig.box(f"{SLUG}_knee{sy}", (d.length + 0.05, 0.10, 0.10),
+                (((p0 + p1) / 2).x, sy * SPRING_Y, ((p0 + p1) / 2).y), "graphite_paint",
+                root, rot=(0, -math.atan2(d.y, d.x), 0), bevel=0.004)
     for sx, xx in (("F", xf), ("D", xd)):
-        rig.box(f"{SLUG}_xtie{sx}", (0.16, 2 * SPRING_Y - 0.26, 0.20), (xx, 0, 0.30),
+        rig.box(f"{SLUG}_xtie{sx}", (0.16, 2 * SPRING_Y - 0.26, 0.16), (xx, 0, 0.18),
                 "graphite_paint", root, bevel=0.005)
     # high-end cross beam near the top of the tall columns
     rig.box(f"{SLUG}_xtopF", (0.16, 2 * SPRING_Y - 0.26, 0.18), (xf, 0, zf_cap - 0.35),
             "graphite_paint", root, bevel=0.005)
     # X-bracing between tall columns (flat bars)
     for k, sgn in enumerate((-1, 1)):
-        za, zb_ = 0.42, zf_cap - 0.46
+        za, zb_ = 0.28, zf_cap - 0.46
         ya_ = -SPRING_Y + 0.13
         yb_ = SPRING_Y - 0.13
         L = math.hypot(yb_ - ya_, zb_ - za)
@@ -572,7 +579,7 @@ def build_drive(root, body, yp):
               (ex, yprim, ez), "steel_dark", root, segments=48, bevel=0.003, axis="Y")
     # motor tucked under the body on a slide base carried by the frame tie
     rm = 0.17
-    zb0 = 0.40                     # top of the longitudinal tie beam
+    zb0 = 0.26                     # top of the longitudinal tie beam
     mz = zb0 + 0.05 + 0.02 + 0.06 + rm
     mx = ex + 0.50
     ym0 = yprim + 0.12             # motor drive-end flange plane
@@ -655,10 +662,6 @@ def build():
         ch.location.y -= cy
     root["cam_el"] = 26.0
     root["cam_fill"] = 0.98
-    import os
-    for k in ("cam_fill", "cam_target_z", "cam_lens"):
-        if os.environ.get("DBG_" + k):
-            root[k] = float(os.environ["DBG_" + k])
     return root
 
 
