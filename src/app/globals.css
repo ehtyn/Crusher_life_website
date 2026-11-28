@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------------
+   Crusher Life design tokens. Dark, machined, high-tech.
+   Primary carbon black, secondary ice grey, accent cobalt blue.
+   Use as Tailwind utilities: bg-carbon, text-ice, border-line, text-cobalt ...
+   ------------------------------------------------------------------------ */
+@theme {
+  --color-carbon: #0b0d10;      /* page background, primary */
+  --color-carbon-2: #11151a;    /* raised surface */
+  --color-carbon-3: #181d23;    /* inputs, hover surface */
+  --color-line: #252c34;        /* hairlines, borders */
+  --color-line-strong: #36404b;
+  --color-ice: #dce3ea;         /* secondary: primary text */
+  --color-ice-dim: #9aa6b2;     /* secondary text */
+  --color-ice-faint: #6b7682;   /* tertiary text, captions */
+  --color-cobalt: #1f4fd8;      /* accent */
+  --color-cobalt-bright: #3d6bff;
+  --color-cobalt-deep: #14338f;
+  --color-ok: #3fb68b;
+  --color-warn: #e0a43a;
+  --color-danger: #e5484d;
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 8px;
+
+  --ease-machined: cubic-bezier(0.2, 0.7, 0.1, 1);
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: var(--color-carbon);
+  color: var(--color-ice);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--color-cobalt);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-cobalt-bright);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------------
+   Shared primitives. Class names are a contract used by every team; the
+   storefront design lead may restyle them but must not rename them.
+   ------------------------------------------------------------------------ */
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0 1.25rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-md);
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--color-ice);
+    background: var(--color-carbon-2);
+    transition: background 150ms var(--ease-machined), border-color 150ms var(--ease-machined);
+    cursor: pointer;
+  }
+  .btn:hover { background: var(--color-carbon-3); border-color: var(--color-ice-faint); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary { background: var(--color-cobalt); border-color: var(--color-cobalt-bright); color: #fff; }
+  .btn-primary:hover { background: var(--color-cobalt-bright); border-color: var(--color-cobalt-bright); }
+  .btn-danger { border-color: color-mix(in srgb, var(--color-danger) 60%, transparent); color: var(--color-danger); }
+  .btn-sm { min-height: 2rem; padding: 0 0.75rem; font-size: 0.8125rem; }
+
+  .input, .select, .textarea {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-carbon-3);
+    color: var(--color-ice);
+    font-size: 1rem;
+  }
+  .textarea { min-height: 7rem; }
+  .input::placeholder, .textarea::placeholder { color: var(--color-ice-faint); }
+  .label { display: block; margin-bottom: 0.375rem; font-size: 0.8125rem; color: var(--color-ice-dim); }
+
+  .card { border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-carbon-2); }
+
+  .table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  .table th { text-align: left; font-weight: 500; color: var(--color-ice-dim); border-bottom: 1px solid var(--color-line); padding: 0.625rem 0.75rem; }
+  .table td { border-bottom: 1px solid var(--color-line); padding: 0.625rem 0.75rem; vertical-align: top; }
+
+  .mono { font-family: var(--font-mono); letter-spacing: 0; }
+  .notice { border: 1px solid var(--color-line-strong); border-radius: var(--radius-md); padding: 0.75rem 1rem; font-size: 0.875rem; }
+  .notice-error { border-color: color-mix(in srgb, var(--color-danger) 60%, transparent); color: #ffb4b6; }
+  .notice-ok { border-color: color-mix(in srgb, var(--color-ok) 60%, transparent); color: #b6f0d8; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}
