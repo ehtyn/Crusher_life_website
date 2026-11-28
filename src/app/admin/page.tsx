@@ -13,9 +13,9 @@ export default async function AdminInbox({ searchParams }: { searchParams: Promi
   const admin = await requireAdmin();
   const sp = await searchParams;
   const data = await withUser(admin.id, async (db) => ({
-    orders: await q<{ id: string; number: string; status: string; attention_reason: string | null; total_cents: number }>(
+    orders: await q<{ id: string; number: string; status: string; attention_reason: string | null; attention_kind: string | null; total_cents: number }>(
       db,
-      "select id, number, status, attention_reason, total_cents from public.orders where needs_attention order by created_at desc limit 100",
+      "select id, number, status, attention_reason, attention_kind, total_cents from public.orders where needs_attention order by created_at desc limit 100",
     ),
     inquiries: await q<{ id: string; type: string; name: string; email: string; created_at: Date }>(
       db,
@@ -30,6 +30,11 @@ export default async function AdminInbox({ searchParams }: { searchParams: Promi
     <>
       <H1>Inbox</H1>
       <Flash error={first(sp.error)} ok={first(sp.ok)} />
+      {data.orders.some((o) => o.attention_kind === "config") ? (
+        <p className="notice notice-error my-4" data-testid="config-error">
+          Acrium is refusing orders: the API key lacks &ldquo;Allow writes&rdquo;. Paid orders are kept and retried once it is switched on.
+        </p>
+      ) : null}
       <H2>Needs attention ({data.orders.length})</H2>
       <Scroll>
         <table className="table">
@@ -39,7 +44,7 @@ export default async function AdminInbox({ searchParams }: { searchParams: Promi
               <tr key={o.id}>
                 <td><Link className="mono text-cobalt-bright" href={`/admin/orders/${o.id}`}>{orderRef(Number(o.number))}</Link></td>
                 <td>{o.status}</td>
-                <td>{o.attention_reason ?? ""}</td>
+                <td>{o.attention_kind === "config" ? <strong className="text-danger">Config: </strong> : null}{o.attention_reason ?? ""}</td>
                 <td>{formatCents(o.total_cents)}</td>
                 <td>
                   <form action={resolveOrder}>

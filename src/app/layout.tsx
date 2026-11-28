@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
 
 // Every page reads cookies or the database: render per request (also keeps
@@ -20,7 +22,16 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-dvh bg-carbon text-ice">{children}</body>
+      <body className="flex min-h-dvh flex-col bg-carbon text-ice">
+        <a href="#content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-cobalt focus:px-3 focus:py-2">
+          Skip to content
+        </a>
+        <SiteHeader />
+        <div id="content" className="flex-1">
+          {children}
+        </div>
+        <SiteFooter />
+      </body>
     </html>
   );
 }

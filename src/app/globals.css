@@ -66,48 +66,321 @@ body {
     min-height: 2.75rem;
     padding: 0 1.25rem;
     border: 1px solid var(--color-line-strong);
-    border-radius: var(--radius-md);
-    font-size: 0.875rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.8125rem;
     font-weight: 600;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
     color: var(--color-ice);
     background: var(--color-carbon-2);
-    transition: background 150ms var(--ease-machined), border-color 150ms var(--ease-machined);
+    transition: background 150ms var(--ease-machined), border-color 150ms var(--ease-machined), box-shadow 200ms var(--ease-machined);
     cursor: pointer;
+    white-space: nowrap;
   }
   .btn:hover { background: var(--color-carbon-3); border-color: var(--color-ice-faint); }
-  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn:disabled, .btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
   .btn-primary { background: var(--color-cobalt); border-color: var(--color-cobalt-bright); color: #fff; }
-  .btn-primary:hover { background: var(--color-cobalt-bright); border-color: var(--color-cobalt-bright); }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-cobalt-bright);
+    border-color: var(--color-cobalt-bright);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-cobalt-bright) 40%, transparent), 0 0 28px -6px var(--color-cobalt-bright);
+  }
   .btn-danger { border-color: color-mix(in srgb, var(--color-danger) 60%, transparent); color: var(--color-danger); }
-  .btn-sm { min-height: 2rem; padding: 0 0.75rem; font-size: 0.8125rem; }
+  .btn-sm { min-height: 2rem; padding: 0 0.75rem; font-size: 0.75rem; }
 
   .input, .select, .textarea {
     width: 100%;
     min-height: 2.75rem;
     padding: 0.5rem 0.75rem;
     border: 1px solid var(--color-line-strong);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-sm);
     background: var(--color-carbon-3);
     color: var(--color-ice);
     font-size: 1rem;
+    transition: border-color 150ms var(--ease-machined), box-shadow 200ms var(--ease-machined);
+  }
+  .input:hover, .select:hover, .textarea:hover { border-color: var(--color-ice-faint); }
+  .input:focus, .select:focus, .textarea:focus {
+    outline: none;
+    border-color: var(--color-cobalt-bright);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-cobalt) 28%, transparent);
+  }
+  .select {
+    appearance: none;
+    padding-right: 2.25rem;
+    background-image: linear-gradient(45deg, transparent 50%, var(--color-ice-dim) 50%), linear-gradient(135deg, var(--color-ice-dim) 50%, transparent 50%);
+    background-position: calc(100% - 1.1rem) 52%, calc(100% - 0.8rem) 52%;
+    background-size: 0.3rem 0.3rem;
+    background-repeat: no-repeat;
   }
   .textarea { min-height: 7rem; }
   .input::placeholder, .textarea::placeholder { color: var(--color-ice-faint); }
-  .label { display: block; margin-bottom: 0.375rem; font-size: 0.8125rem; color: var(--color-ice-dim); }
+  .label {
+    display: block;
+    margin-bottom: 0.375rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-ice-dim);
+  }
 
-  .card { border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-carbon-2); }
+  .card { border: 1px solid var(--color-line); border-radius: var(--radius-sm); background: var(--color-carbon-2); }
 
   .table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
-  .table th { text-align: left; font-weight: 500; color: var(--color-ice-dim); border-bottom: 1px solid var(--color-line); padding: 0.625rem 0.75rem; }
+  .table th {
+    text-align: left;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-ice-faint);
+    border-bottom: 1px solid var(--color-line);
+    padding: 0.625rem 0.75rem;
+  }
   .table td { border-bottom: 1px solid var(--color-line); padding: 0.625rem 0.75rem; vertical-align: top; }
 
   .mono { font-family: var(--font-mono); letter-spacing: 0; }
-  .notice { border: 1px solid var(--color-line-strong); border-radius: var(--radius-md); padding: 0.75rem 1rem; font-size: 0.875rem; }
+  .notice { border: 1px solid var(--color-line-strong); border-left-width: 3px; border-radius: var(--radius-sm); padding: 0.75rem 1rem; font-size: 0.875rem; background: var(--color-carbon-2); }
   .notice-error { border-color: color-mix(in srgb, var(--color-danger) 60%, transparent); color: #ffb4b6; }
   .notice-ok { border-color: color-mix(in srgb, var(--color-ok) 60%, transparent); color: #b6f0d8; }
+
+  /* --- Storefront additions ------------------------------------------- */
+
+  /* Page container: precise 12-col feel, generous gutters. */
+  .shell { width: 100%; max-width: 88rem; margin-inline: auto; padding-inline: 1rem; }
+  @media (min-width: 768px) { .shell { padding-inline: 2rem; } }
+  @media (min-width: 1280px) { .shell { padding-inline: 3rem; } }
+
+  /* Small uppercase mono label: SKUs, metadata, section tags. */
+  .tag {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-ice-faint);
+  }
+
+  /* Display headline. */
+  .display {
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 0.98;
+    text-wrap: balance;
+    font-size: clamp(2.25rem, 1.2rem + 4.4vw, 5.25rem);
+  }
+  .heading {
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.02;
+    text-wrap: balance;
+    font-size: clamp(2rem, 1.3rem + 2.6vw, 3.5rem);
+  }
+
+  /* Hairline rule with a cobalt tick at the start. */
+  .rule { position: relative; height: 1px; background: var(--color-line); }
+  .rule::before { content: ""; position: absolute; left: 0; top: -1px; width: 2.5rem; height: 3px; background: var(--color-cobalt); }
+
+  /* Machined surface: faint engineering grid. */
+  .grid-bg {
+    background-color: var(--color-carbon-2);
+    background-image:
+      linear-gradient(to right, color-mix(in srgb, var(--color-line) 70%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in srgb, var(--color-line) 70%, transparent) 1px, transparent 1px);
+    background-size: 24px 24px;
+    background-position: -1px -1px;
+  }
+
+  /* Corner ticks (registration marks) on a framed element. */
+  .ticks { position: relative; }
+  .ticks::before, .ticks::after {
+    content: "";
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    pointer-events: none;
+    border-color: var(--color-ice-faint);
+    border-style: solid;
+    z-index: 2;
+  }
+  .ticks::before { top: -1px; left: -1px; border-width: 1px 0 0 1px; }
+  .ticks::after { bottom: -1px; right: -1px; border-width: 0 1px 1px 0; }
+
+  /* Interactive panel: hairline that lights cobalt on hover/focus. */
+  .panel-link {
+    display: block;
+    border: 1px solid var(--color-line);
+    background: var(--color-carbon);
+    transition: border-color 200ms var(--ease-machined), box-shadow 300ms var(--ease-machined), background 200ms var(--ease-machined);
+  }
+  .panel-link:hover, .panel-link:focus-within {
+    border-color: color-mix(in srgb, var(--color-cobalt-bright) 70%, var(--color-line));
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-cobalt) 35%, transparent), 0 18px 48px -24px color-mix(in srgb, var(--color-cobalt) 70%, transparent);
+  }
+
+  .link { color: var(--color-ice); text-decoration: underline; text-decoration-color: var(--color-line-strong); text-underline-offset: 3px; }
+  .link:hover { text-decoration-color: var(--color-cobalt-bright); }
+
+  .dot { display: inline-block; width: 6px; height: 6px; border-radius: 999px; background: var(--color-ice-faint); }
+  .dot-ok { background: var(--color-ok); box-shadow: 0 0 8px color-mix(in srgb, var(--color-ok) 70%, transparent); }
+  .dot-warn { background: var(--color-warn); }
+  .dot-off { background: var(--color-danger); }
+}
+
+/* Header navigation */
+.nav-item {
+  position: relative;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  height: 2.25rem;
+  padding: 0 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-ice-dim);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 150ms var(--ease-machined);
+}
+.nav-item:hover { color: var(--color-ice); }
+.nav-item::after {
+  content: "";
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: 0.25rem;
+  height: 1px;
+  background: var(--color-cobalt-bright);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 220ms var(--ease-machined);
+}
+.nav-item:hover::after, .nav-item-active::after { transform: scaleX(1); }
+.nav-item-active { color: var(--color-ice); }
+.nav-cart {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.25rem;
+  padding: 0 0.5rem 0 0.75rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-ice);
+  transition: border-color 150ms var(--ease-machined), box-shadow 250ms var(--ease-machined);
+}
+.nav-cart:hover { border-color: var(--color-cobalt-bright); box-shadow: 0 0 20px -6px var(--color-cobalt-bright); }
+.nav-cart-count {
+  min-width: 1.75rem;
+  padding: 0.125rem 0.25rem;
+  text-align: center;
+  letter-spacing: 0.04em;
+  background: var(--color-carbon-3);
+  color: var(--color-ice-faint);
+  font-variant-numeric: tabular-nums;
+}
+.nav-cart-count-on { background: var(--color-cobalt); color: #fff; }
+
+/* Image placeholder: machined pattern, used when no photo or render exists. */
+.media-placeholder {
+  background-color: var(--color-carbon-2);
+  background-image:
+    radial-gradient(ellipse 60% 55% at 50% 42%, color-mix(in srgb, var(--color-cobalt) 16%, transparent), transparent 70%),
+    repeating-linear-gradient(135deg, color-mix(in srgb, var(--color-line) 55%, transparent) 0 1px, transparent 1px 11px);
+}
+
+/* Hero fallback: one hard spotlight 45 degrees above-front, falling into black,
+   faint ice-grey rim, cobalt hint. */
+.hero-gradient {
+  background:
+    radial-gradient(ellipse 38% 46% at 62% 30%, rgba(220, 227, 234, 0.30), rgba(220, 227, 234, 0.08) 45%, transparent 72%),
+    radial-gradient(ellipse 70% 30% at 62% 86%, color-mix(in srgb, var(--color-cobalt) 30%, transparent), transparent 70%),
+    radial-gradient(ellipse 55% 70% at 62% 55%, rgba(220, 227, 234, 0.06), transparent 70%),
+    linear-gradient(180deg, #07080a 0%, #0b0d10 55%, #050607 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}
+
+/* ------------------------------------------------------------------------
+   Homepage hero
+   ------------------------------------------------------------------------ */
+.hero-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 250ms linear;
+}
+.hero-video.is-visible { opacity: 1; }
+
+/* Legibility: carbon falling up from the bottom-left where the copy sits. */
+.hero-scrim {
+  background:
+    linear-gradient(0deg, rgba(11, 13, 16, 0.92) 0%, rgba(11, 13, 16, 0.55) 30%, transparent 62%),
+    linear-gradient(90deg, rgba(11, 13, 16, 0.75) 0%, transparent 55%);
+}
+
+/* The spotlight layer used by the CSS fallbacks; invisible otherwise. */
+.hero-spot {
+  opacity: 0;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(ellipse 34% 44% at 62% 26%, rgba(220, 227, 234, 0.22), transparent 70%),
+    radial-gradient(ellipse 60% 24% at 62% 88%, color-mix(in srgb, var(--color-cobalt) 22%, transparent), transparent 70%);
+}
+
+@keyframes hero-light-up {
+  0% { filter: brightness(0.35) saturate(0.5); }
+  35% { filter: brightness(0.5) saturate(0.6); }
+  42% { filter: brightness(1.35) saturate(0.9); }
+  48% { filter: brightness(0.9) saturate(0.9); }
+  100% { filter: brightness(1.18) saturate(1) contrast(1.05); }
+}
+@keyframes hero-spot-in {
+  0%, 35% { opacity: 0; }
+  42% { opacity: 1; }
+  48% { opacity: 0.6; }
+  100% { opacity: 1; }
+}
+@keyframes hero-gradient-in {
+  0% { opacity: 0.15; transform: scale(1.04); }
+  35% { opacity: 0.25; }
+  42% { opacity: 1; }
+  48% { opacity: 0.7; }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.hero[data-hero-state="fallback-css"] .hero-still-off { animation: hero-light-up 2.4s var(--ease-machined) forwards; }
+.hero[data-hero-state="fallback-css"] .hero-spot,
+.hero[data-hero-state="fallback-gradient"] .hero-spot { animation: hero-spot-in 2.4s var(--ease-machined) forwards; }
+.hero[data-hero-state="fallback-gradient"] .hero-layer-gradient { animation: hero-gradient-in 2.4s var(--ease-machined) forwards; }
+.hero[data-hero-state="fallback-gradient"] .hero-still-off { display: none; }
+
+/* Copy fades up as the light comes on. Hidden state only when JS is running. */
+.hero-copy > * {
+  transition: opacity 700ms var(--ease-machined), transform 900ms var(--ease-machined);
+}
+.hero-js:not([data-lit]) .hero-copy > * {
+  opacity: 0;
+  transform: translateY(14px);
+  /* Failsafe: if the client never sets data-lit, show the copy anyway. */
+  animation: hero-copy-failsafe 1ms 5s forwards;
+}
+.hero[data-lit] .hero-copy > :nth-child(2) { transition-delay: 120ms; }
+.hero[data-lit] .hero-copy > :nth-child(3) { transition-delay: 240ms; }
+@keyframes hero-copy-failsafe { to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-js:not([data-lit]) .hero-copy > * { opacity: 1; transform: none; }
 }
