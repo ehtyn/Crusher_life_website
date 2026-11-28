@@ -3,7 +3,9 @@ import { z } from "zod";
 import type { InquiryType } from "./types";
 
 export const MAX_FILES = 5;
-export const MAX_FILE_BYTES = 10 * 1024 * 1024;
+// Vercel functions accept request bodies up to 4.5 MB, so all files together stay under 4 MB.
+export const MAX_FILE_BYTES = 4 * 1024 * 1024;
+export const MAX_TOTAL_BYTES = 4 * 1024 * 1024;
 export const ALLOWED_FILE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "application/pdf"] as const;
 
 export interface FileLike {
@@ -50,8 +52,9 @@ export function validateFiles(files: FileLike[]): string | null {
   if (files.length > MAX_FILES) return `Attach at most ${MAX_FILES} files.`;
   for (const f of files) {
     if (!(ALLOWED_FILE_TYPES as readonly string[]).includes(f.type)) return "Files must be JPG, PNG, WebP, HEIC or PDF.";
-    if (f.size > MAX_FILE_BYTES) return "Each file must be 10 MB or smaller.";
+    if (f.size > MAX_FILE_BYTES) return "Files must total 4 MB or less.";
   }
+  if (files.reduce((n, f) => n + f.size, 0) > MAX_TOTAL_BYTES) return "Files must total 4 MB or less.";
   return null;
 }
 

@@ -91,7 +91,7 @@ describe("fake acrium", () => {
     const { items } = await fake.listProducts({ limit: 5 });
     const { url } = await fake.getImageUrl(items[0].imagePaths[0]);
     expect(url).toMatch(/^\/media\/models\/[a-z-]+\.webp$/);
-    expect((await fake.getImageUrl("nope/none.jpg")).url).toBe("/media/models/liner-set.webp");
+    await expect(fake.getImageUrl("nope/none.jpg")).rejects.toMatchObject({ detail: "image_not_found" });
     const lead = { type: "engineering" as const, name: "n", email: "e@x.test", company: null, message: "m", productSku: null, externalRef: "i" };
     expect((await fake.saveLead(lead)).leadId).toBe("FAKE-LEAD-1");
     expect((await fake.saveLead(lead)).leadId).toBe("FAKE-LEAD-2");

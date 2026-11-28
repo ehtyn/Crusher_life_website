@@ -30,6 +30,7 @@ interface OrderRow {
   acrium_key_attempt: number;
   needs_attention: boolean;
   paid_at: string | null;
+  total_cents: number;
 }
 
 const TERMINAL: OrderStatus[] = ["confirmed", "refunded", "cancelled"];
@@ -48,15 +49,34 @@ async function current(orderId: string): Promise<FulfilResult> {
 
 export async function fulfilOrder(
   orderId: string,
-  payment: { paymentIntentId: string | null; sessionId: string },
+  payment: { paymentIntentId: string | null; sessionId: string; amountTotalCents?: number },
 ): Promise<FulfilResult> {
   // tx1: lock, validate, mark paid + pending_fulfilment.
   const locked = await withService(async (db) => {
     const order = await q1<OrderRow>(db, "select * from public.orders where id = $1 for update", [orderId]);
     if (!order) return { kind: "missing" as const };
-    if (TERMINAL.includes(order.status)) return { kind: "done" as const };
     if (order.stripe_checkout_session_id && order.stripe_checkout_session_id !== payment.sessionId) {
       throw new Error(`Session mismatch for order ${orderId}`);
+    }
+    // Paid after the order was cancelled (session expiry race, admin cancel): never keep the money silently.
+    if (order.status === "cancelled" && !order.paid_at && payment.paymentIntentId) {
+      await db.query(
+        `update public.orders set paid_at = now(), stripe_payment_intent_id = $2, needs_attention = true,
+           attention_kind = 'other', attention_reason = 'Paid after cancellation; refund issued', updated_at = now()
+         where id = $1`,
+        [orderId, payment.paymentIntentId],
+      );
+      return { kind: "paid_cancelled" as const, paymentIntentId: payment.paymentIntentId };
+    }
+    if (TERMINAL.includes(order.status)) return { kind: "done" as const };
+    if (payment.amountTotalCents !== undefined && payment.amountTotalCents !== Number(order.total_cents)) {
+      await db.query(
+        `update public.orders set paid_at = coalesce(paid_at, now()), stripe_payment_intent_id = coalesce($2, stripe_payment_intent_id),
+           status = 'pending_fulfilment', needs_attention = true, attention_kind = 'other',
+           attention_reason = $3, next_attempt_at = null, updated_at = now() where id = $1`,
+        [orderId, payment.paymentIntentId, `Amount paid (${payment.amountTotalCents}) differs from order total; not sent to Acrium`],
+      );
+      return { kind: "mismatch" as const };
     }
     await db.query(
       `update public.orders set paid_at = coalesce(paid_at, now()), status = 'pending_fulfilment',
@@ -82,7 +102,23 @@ export async function fulfilOrder(
     };
   });
   if (locked.kind === "missing") return { orderId, status: "not_found", needsAttention: false };
-  if (locked.kind === "done") return current(orderId);
+  if (locked.kind === "done" || locked.kind === "mismatch") return current(orderId);
+  if (locked.kind === "paid_cancelled") {
+    try {
+      const refund = await getPayments().refund({ paymentIntentId: locked.paymentIntentId, idempotencyKey: `refund-${orderId}` });
+      await withService((db) =>
+        db.query("update public.orders set status = 'refunded', stripe_refund_id = $2, updated_at = now() where id = $1", [orderId, refund.refundId]),
+      );
+    } catch (err) {
+      await withService((db) =>
+        db.query(
+          "update public.orders set attention_kind = 'refund_failed', attention_reason = $2, updated_at = now() where id = $1",
+          [orderId, `Paid after cancellation and refund failed: ${err instanceof Error ? err.message : String(err)}`],
+        ),
+      );
+    }
+    return current(orderId);
+  }
 
   const { order, items, who } = locked;
   const number = Number(order.number);

@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // `pg` is a Node-only dependency; keep it out of the bundler.
   serverExternalPackages: ["pg"],
+  // Engineering intake uploads (validated to 4 MB total; Vercel caps bodies at 4.5 MB).
+  experimental: { serverActions: { bodySizeLimit: "4.5mb" } },
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [

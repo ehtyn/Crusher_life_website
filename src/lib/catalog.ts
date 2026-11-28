@@ -36,14 +36,20 @@ export const MEDIA_SLUGS = [
 export type MediaSlug = (typeof MEDIA_SLUGS)[number];
 
 export function mediaSlugForProduct(category: string | null | undefined, name?: string): MediaSlug | null {
-  const c = `${category ?? ""} ${name ?? ""}`.toLowerCase();
-  if (c.includes("cone")) return "cone-crusher";
-  if (c.includes("jaw crusher") || c.includes("jaw crushers")) return "jaw-crusher";
-  if (c.includes("machine: screen")) return "screen-deck";
-  if (c.includes("machine: conveyor")) return "conveyor";
-  if (c.includes("liner") || c.includes("mantle") || c.includes("concave") || c.includes("jaw die")) return "liner-set";
+  const c = (category ?? "").toLowerCase();
+  const n = (name ?? "").toLowerCase();
+  if (c.startsWith("machine")) {
+    if (c.includes("cone")) return "cone-crusher";
+    if (c.includes("jaw")) return "jaw-crusher";
+    if (c.includes("screen")) return "screen-deck";
+    if (c.includes("conveyor")) return "conveyor";
+    return null;
+  }
+  // Parts: only categories that have a matching render. Never match on "cone" in a
+  // part name (a cone bushing is not a cone crusher).
+  if (c.includes("liner")) return "liner-set";
   if (c.includes("idler") || c.includes("roller")) return "idler-roller";
-  if (c.includes("screen media") || c.includes("screen panel")) return "screen-panel";
+  if (c.includes("screen media") || n.includes("screen panel")) return "screen-panel";
   if (c.includes("conveyor belt")) return "conveyor";
   return null;
 }

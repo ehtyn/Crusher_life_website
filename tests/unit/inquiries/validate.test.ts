@@ -54,8 +54,8 @@ describe("validateInquiry", () => {
     const six = Array.from({ length: 6 }, (_, i) => file(`${i}.png`, "image/png"));
     expect(errs(form({ type: "engineering", files: six })).files).toBeTruthy();
     expect(errs(form({ type: "engineering", files: [file("a.exe", "application/x-msdownload")] })).files).toBeTruthy();
-    expect(errs(form({ type: "engineering", files: [file("a.pdf", "application/pdf", 10 * 1024 * 1024 + 1)] })).files).toBeTruthy();
-    expect(errs(form({ type: "engineering", files: [file("a.pdf", "application/pdf", 10 * 1024 * 1024)] })).files).toBeUndefined();
+    expect(errs(form({ type: "engineering", files: [file("a.pdf", "application/pdf", 4 * 1024 * 1024 + 1)] })).files).toBeTruthy();
+    expect(errs(form({ type: "engineering", files: [file("a.pdf", "application/pdf", 4 * 1024 * 1024)] })).files).toBeUndefined();
   });
   it("files are ignored for non-engineering types", () => {
     const r = validateInquiry(form({ type: "machine_repair", files: [file("a.exe", "x/y")] }));

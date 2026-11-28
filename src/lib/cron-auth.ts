@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { env } from "./env";
 
 /**
@@ -8,5 +9,7 @@ import { env } from "./env";
 export function isAuthorizedCron(request: Request): boolean {
   const secret = env.cronSecret;
   if (!secret) return process.env.NODE_ENV !== "production" || env.devToolsEnabled;
-  return request.headers.get("authorization") === `Bearer ${secret}`;
+  const given = createHash("sha256").update(request.headers.get("authorization") ?? "").digest();
+  const expected = createHash("sha256").update(`Bearer ${secret}`).digest();
+  return timingSafeEqual(given, expected);
 }

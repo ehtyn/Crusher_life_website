@@ -134,8 +134,8 @@ describe("checkout", () => {
   });
 
   it("replaying the same webhook twice creates one Acrium order", async () => {
-    const { order, session } = await newOrder(1);
-    const payload = m.buildMockCompletedEvent({ id: session.sessionId, orderId: order.id, totalCents: 1 });
+    const { order, session, quote } = await newOrder(1);
+    const payload = m.buildMockCompletedEvent({ id: session.sessionId, orderId: order.id, totalCents: quote.totalCents });
     const send = () =>
       m.webhook(new Request("http://x/api/stripe/webhook", { method: "POST", body: payload, headers: { "stripe-signature": m.signMockPayload(payload) } }));
     expect((await send()).status).toBe(200);
@@ -243,5 +243,25 @@ describe("checkout", () => {
     await m.fulfilOrder(order.id, { paymentIntentId: "pi_x", sessionId: session.sessionId });
     spy.mockRestore();
     expect(await row(order.id)).toMatchObject({ status: "pending_fulfilment", attention_kind: "refund_failed" });
+  });
+
+  it("a paid event for a cancelled order is refunded and flagged", async () => {
+    const { order, session, quote } = await newOrder(1);
+    await m.withService((db) => db.query("update public.orders set status = 'cancelled' where id = $1", [order.id]));
+    const res = await m.fulfilOrder(order.id, { paymentIntentId: "pi_mock_late", sessionId: session.sessionId, amountTotalCents: quote.totalCents });
+    expect(res.status).toBe("refunded");
+    const r = await row(order.id);
+    expect(r!.needs_attention).toBe(true);
+    expect(r!.stripe_refund_id).toBeTruthy();
+  });
+
+  it("an amount mismatch is flagged and not sent to Acrium", async () => {
+    const { order, session, quote } = await newOrder(1);
+    const before = m.fakeAcriumControls().getState().orders.length;
+    await m.fulfilOrder(order.id, { paymentIntentId: "pi_mock_mm", sessionId: session.sessionId, amountTotalCents: quote.totalCents - 1 });
+    const r = await row(order.id);
+    expect(r!.status).toBe("pending_fulfilment");
+    expect(r!.needs_attention).toBe(true);
+    expect(m.fakeAcriumControls().getState().orders.length).toBe(before);
   });
 });

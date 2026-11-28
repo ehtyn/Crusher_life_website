@@ -172,7 +172,9 @@ export function createFakeAcrium(): AcriumClient {
       const s = state();
       record(s, "grab_image_url");
       const owner = s.products.find((p) => p.imagePaths.includes(path));
-      const slug = (owner && mediaSlugForProduct(owner.category, owner.name)) ?? "liner-set";
+      const slug = owner ? mediaSlugForProduct(owner.category, owner.name) : null;
+      // The fake serves the art team's model renders; parts without one have no photo.
+      if (!slug) throw new AcriumDetailError("image_not_found", "image_not_found", 404);
       return { url: `/media/models/${slug}.webp`, expiresAt: null };
     },
 

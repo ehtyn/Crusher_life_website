@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { q1, withService } from "@/lib/db";
-import { env } from "@/lib/env";
+import { env, productionConfigProblems } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 const STALE_MS = 30 * 60 * 1000;
@@ -29,10 +29,12 @@ export async function GET() {
     const stale = !lastSuccessAt || Date.now() - new Date(lastSuccessAt).getTime() > STALE_MS;
     const failingSince = data.lastFail ? new Date(data.lastFail.started_at).toISOString() : null;
     const webhookSecretConfigured = !!process.env.STRIPE_WEBHOOK_SECRET;
-    const degraded = stale || !!failingSince || data.awaitingConfig > 0 || (env.paymentsMode === "stripe" && !webhookSecretConfigured);
+    const configProblems = productionConfigProblems();
+    const degraded = configProblems.length > 0 || stale || !!failingSince || data.awaitingConfig > 0 || (env.paymentsMode === "stripe" && !webhookSecretConfigured);
     return NextResponse.json(
       {
-        status: degraded ? "degraded" : "ok",
+        status: configProblems.length ? "misconfigured" : degraded ? "degraded" : "ok",
+        config: { ok: configProblems.length === 0, problems: configProblems },
         database: { ok: true, latencyMs: data.latencyMs },
         sync: {
           lastRunAt: data.last ? new Date(data.last.started_at).toISOString() : null,

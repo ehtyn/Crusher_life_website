@@ -86,7 +86,7 @@ async function fetchAll(acrium: AcriumClient): Promise<{ items: AcriumProduct[];
   return { items: [...bySku.values()], skipped };
 }
 
-/** Image URLs for products whose paths changed (or never got URLs). Never throws. */
+/** Image URLs for products whose image paths changed. Never throws. */
 async function resolveImages(
   acrium: AcriumClient,
   items: AcriumProduct[],
@@ -98,7 +98,8 @@ async function resolveImages(
   for (const p of items) {
     if (rateLimited) break;
     const prev = existing.get(p.sku);
-    const changed = !prev || !sameList(prev.image_paths, p.imagePaths) || (prev.image_urls.length === 0 && p.imagePaths.length > 0);
+    // Only when paths change: a path with no image (404) is not retried every sync (rate limit).
+    const changed = !prev || !sameList(prev.image_paths, p.imagePaths);
     if (!changed) continue;
     const urls: string[] = [];
     for (let i = 0; i < p.imagePaths.length; i++) {

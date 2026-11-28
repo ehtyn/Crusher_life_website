@@ -32,7 +32,7 @@ export async function POST(request: Request) {
 
     let outcome: unknown = null;
     if (event.type === "checkout.completed") {
-      outcome = await fulfilOrder(event.orderId, { paymentIntentId: event.paymentIntentId, sessionId: event.sessionId });
+      outcome = await fulfilOrder(event.orderId, { paymentIntentId: event.paymentIntentId, sessionId: event.sessionId, amountTotalCents: event.amountTotalCents });
     } else if (event.type === "checkout.expired") {
       await withService((db) =>
         db.query(

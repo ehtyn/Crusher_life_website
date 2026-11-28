@@ -11,6 +11,7 @@ const TYPES: Record<string, string> = {
   ".jpeg": "image/jpeg",
   ".png": "image/png",
   ".webp": "image/webp",
+  ".heic": "image/heic",
   ".avif": "image/avif",
   ".pdf": "application/pdf",
 };
