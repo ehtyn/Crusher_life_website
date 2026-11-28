@@ -122,7 +122,7 @@ Admin (`/admin`)
 
 | Place | Text |
 |---|---|
-| Homepage header | Crusher parts in stock. Order online. |
+| Homepage header | Never wait on a crusher part again. |
 | Homepage paragraph | Crusher Life keeps crusher parts on the shelf and priced in the open: belts, screens, liners, rollers. We also sell and repair whole machines. And when something keeps failing, send it to our lab and we'll engineer the fix. |
 | Homepage button | Shop parts |
 | Navigation | Machines, Parts, Engineering, Sign in |
@@ -131,8 +131,8 @@ Admin (`/admin`)
 | Engineering header | Send us what keeps breaking. |
 | Cart field | Your order number (optional) |
 
-Alternate homepage headers: "Belts, screens, liners, rollers. In stock." /
-"Crusher parts on the shelf, prices on the page."
+Alternate homepage headers: "Your crusher's down. The part's on our shelf." /
+"Turn downtime back into tonnage."
 
 ## 7. 3D assets (Blender)
 
