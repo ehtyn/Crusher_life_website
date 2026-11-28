@@ -1,5 +1,6 @@
 "use server";
 import { redirect } from "next/navigation";
+import { clearCart } from "@/lib/cart";
 import { env } from "@/lib/env";
 import { buildMockCompletedEvent, mockSessions, signMockPayload } from "@/lib/payments/mock";
 
@@ -18,7 +19,10 @@ export async function payMockSession(form: FormData): Promise<void> {
     body: payload,
   });
   if (!res.ok) console.error("mock webhook failed", res.status);
-  redirect(session.successUrl);
+  // Same end state as Stripe's return to /checkout/success: cart cleared, order page shown.
+  // (A redirect from a server action to a route handler would leave the URL on /checkout/success.)
+  await clearCart();
+  redirect(`/order/${session.orderId}`);
 }
 
 export async function cancelMockSession(form: FormData): Promise<void> {
