@@ -21,13 +21,13 @@ from mathutils import Matrix, Vector  # noqa: E402
 SLUG = "screen-deck"
 
 THETA = math.radians(18.0)       # deck inclination
-LB = 4.6                         # body length along the deck
-HS = 0.80                        # side plate height (straight section)
+LB = 4.8                         # body length along the deck
+HS = 0.76                        # side plate height (straight section)
 YP = 0.95                        # side plate centre plane |y|
 TP = 0.02                        # side plate thickness
 YO = YP + TP / 2                 # outer face |y|
 YI = YP - TP / 2                 # inner face |y|
-TZ = 1.211                       # body origin height (bottom-centre of plates)
+TZ = 1.192                       # body origin height (bottom-centre of plates)
 
 # top deck (square apertures) and lower deck (slots), body-local z of top face
 D1_TOP, D1_T = 0.54, 0.05
@@ -45,6 +45,9 @@ SPRING_X = 2.0                   # |x| of spring brackets (body local)
 SPRING_ZL = 0.14                 # body-local z of bracket attachment
 SPRING_H = 0.34
 SPRING_Y = YO + 0.15
+FB_H = 0.10                      # feed box rise above the side plates
+XF1 = X_PAN0 + 0.10              # feed box step (top edge)
+XF0 = X_PAN0 - 0.05
 
 
 # --------------------------------------------------------------------------
@@ -289,8 +292,8 @@ def build_body(root):
     L2 = LB / 2
 
     # ---- side plates (profile: taller feed box section, chamfered discharge)
-    prof = [(-L2, 0.0), (L2, 0.0), (L2, 0.66), (L2 - 0.2, HS), (-1.78, HS),
-            (-1.93, HS + 0.14), (-L2, HS + 0.14)]
+    prof = [(-L2, 0.0), (L2, 0.0), (L2, 0.66), (L2 - 0.2, HS), (XF1, HS),
+            (XF0, HS + FB_H), (-L2, HS + FB_H)]
     huck = {1: [], -1: []}
     for s in (-1, 1):
         tag = "L" if s < 0 else "R"
@@ -298,11 +301,11 @@ def build_body(root):
               bevel=0.006)
         yo = s * YO
         # top flange angle (outward) along the straight top edge
-        rig.box(f"{SLUG}_topflange{tag}", (3.88 - 0.0, 0.09, 0.014),
-                ((-1.78 + L2 - 0.2) / 2, s * (YO + 0.045), HS - 0.007), "carbon_paint",
+        rig.box(f"{SLUG}_topflange{tag}", (L2 - 0.2 - XF1, 0.09, 0.014),
+                ((XF1 + L2 - 0.2) / 2, s * (YO + 0.045), HS - 0.007), "carbon_paint",
                 body, bevel=0.003)
-        rig.box(f"{SLUG}_topflangeF{tag}", (L2 - 1.93, 0.09, 0.014),
-                ((-L2 - 1.93) / 2, s * (YO + 0.045), HS + 0.14 - 0.007), "carbon_paint",
+        rig.box(f"{SLUG}_topflangeF{tag}", (XF0 + L2, 0.09, 0.014),
+                ((-L2 + XF0) / 2, s * (YO + 0.045), HS + FB_H - 0.007), "carbon_paint",
                 body, bevel=0.003)
         # bottom flange angle full length
         rig.box(f"{SLUG}_botflange{tag}", (LB, 0.10, 0.016),
@@ -316,14 +319,14 @@ def build_body(root):
                 continue
             for zz in (D1_TOP - 0.015, D1_TOP + 0.055):
                 huck[s].append(((xx, s * (YO + 0.012), zz), (0, s, 0)))
-            if xx > -1.76 and xx < L2 - 0.25:
+            if xx > XF1 + 0.02 and xx < L2 - 0.25:
                 huck[s].append(((xx, s * (YO + 0.0), HS - 0.04), (0, s, 0)))
             huck[s].append(((xx, s * YO, 0.04), (0, s, 0)))
         # vertical stiffener angles between cross tubes
-        for k, x in enumerate([-2.05] + [(TUBE_X[i] + TUBE_X[i + 1]) / 2 for i in (0, 1, 3, 4)]):
+        for k, x in enumerate([(XF0 - L2) / 2] + [(TUBE_X[i] + TUBE_X[i + 1]) / 2 for i in (0, 1, 3, 4)]):
             if abs(x - EXC_X) < 0.4:
                 continue
-            ztop = HS + 0.14 if x < -1.93 else HS
+            ztop = HS + FB_H if x < XF0 else HS
             h = ztop - 0.016 - 0.014
             rig.box(f"{SLUG}_vstiff{tag}{k}", (0.012, 0.085, h),
                     (x, s * (YO + 0.0425), 0.016 + h / 2), "carbon_paint", body, bevel=0.003)
@@ -406,7 +409,7 @@ def build_body(root):
 
     # ---- feed box: back plate, feed plate with bolted wear liners
     xb = -L2 + 0.0125
-    rig.box(f"{SLUG}_back", (0.025, 2 * YO + 0.02, HS + 0.14), (xb, 0, (HS + 0.14) / 2),
+    rig.box(f"{SLUG}_back", (0.025, 2 * YO + 0.02, HS + FB_H), (xb, 0, (HS + FB_H) / 2),
             "carbon_paint", body, bevel=0.005)
     for k, zz in enumerate((0.3, 0.62)):
         rig.box(f"{SLUG}_backst{k}", (0.09, 2 * YO, 0.014), (xb - 0.045, 0, zz),
@@ -651,7 +654,7 @@ def build():
         ch.location.x -= cx
         ch.location.y -= cy
     root["cam_el"] = 26.0
-    root["cam_fill"] = 0.92
+    root["cam_fill"] = 0.98
     import os
     for k in ("cam_fill", "cam_target_z", "cam_lens"):
         if os.environ.get("DBG_" + k):
