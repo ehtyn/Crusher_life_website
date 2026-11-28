@@ -1,11 +1,11 @@
 {
-  "generated": "2026-11-28T16:53:19Z",
+  "generated": "2026-11-28T23:59:37Z",
   "page_background": "#0B0D10",
   "note": "Every image/video border is exactly #0B0D10 (rgb 11,13,16); place them on that background for seamless edges. Turntables loop seamlessly. Hero intro: play hero-lights-on once (muted, playsinline), poster hero-off, end on hero-on.",
   "files": [
     {
       "path": "/media/hero/hero-lights-on-mobile.mp4",
-      "bytes": 192066,
+      "bytes": 191128,
       "type": "video",
       "width": 1080,
       "height": 1350,
@@ -17,7 +17,7 @@
     },
     {
       "path": "/media/hero/hero-lights-on-mobile.webm",
-      "bytes": 114053,
+      "bytes": 114808,
       "type": "video",
       "width": 1080,
       "height": 1350,
@@ -29,7 +29,7 @@
     },
     {
       "path": "/media/hero/hero-lights-on.mp4",
-      "bytes": 289363,
+      "bytes": 285822,
       "type": "video",
       "width": 1920,
       "height": 1080,
@@ -41,7 +41,7 @@
     },
     {
       "path": "/media/hero/hero-lights-on.webm",
-      "bytes": 148319,
+      "bytes": 148641,
       "type": "video",
       "width": 1920,
       "height": 1080,
@@ -53,28 +53,28 @@
     },
     {
       "path": "/media/hero/hero-off-mobile.webp",
-      "bytes": 2936,
+      "bytes": 2902,
       "type": "image",
       "width": 1080,
       "height": 1350
     },
     {
       "path": "/media/hero/hero-off.webp",
-      "bytes": 4092,
+      "bytes": 4018,
       "type": "image",
       "width": 1920,
       "height": 1080
     },
     {
       "path": "/media/hero/hero-on-mobile.webp",
-      "bytes": 51776,
+      "bytes": 51844,
       "type": "image",
       "width": 1080,
       "height": 1350
     },
     {
       "path": "/media/hero/hero-on.webp",
-      "bytes": 71424,
+      "bytes": 71318,
       "type": "image",
       "width": 1920,
       "height": 1080
@@ -105,7 +105,7 @@
     },
     {
       "path": "/media/models/cone-crusher.webp",
-      "bytes": 69536,
+      "bytes": 70956,
       "type": "image",
       "width": 1600,
       "height": 1200
