@@ -169,7 +169,36 @@ The orchestrating session sequences phases, settles conflicts and reports.
    aliases end to end.
 3. **Verify**: tests, security review, mobile performance, Vercel preview.
 
-## 10. Needed before launch (none block the build)
+## 10. CI, deploys and failure handling
+
+Deploys
+- Vercel's GitHub integration: every merge to `main` deploys to production; every
+  pull request gets its own preview URL. No custom deploy scripts.
+- `main` is protected: changes arrive by pull request and must pass CI.
+- Database migrations are forward-only and backward-compatible, applied by a GitHub
+  Action on merge to `main`, before the new site version goes live.
+
+CI (GitHub Actions, on every pull request)
+- Type check, lint, unit tests (pricing, discounts, tax, freight, alias lookup).
+- Production build.
+- Database tests: migrations apply cleanly on a fresh database; security rules
+  checked (a member cannot read another workspace's aliases or orders).
+- Playwright smoke tests against a local stack: browse, sign in, add to cart,
+  checkout with Stripe test mode and the stand-in Acrium connector.
+
+When something breaks
+- Bad deploy: Vercel instant rollback to the previous deployment. A failed build
+  never replaces the live site.
+- Runtime errors: error tracking with alerts (PostHog error tracking or Sentry).
+- Acrium down or rate-limited: sync keeps the last good copy; the site stays up and
+  shows when stock was last updated. Alert if the sync has failed for 30 minutes.
+- Paid but the Acrium order failed (not a stock problem): the order is kept as
+  "pending fulfilment", retried automatically, and flagged in the admin inbox.
+  Money is never taken silently without an order record.
+- Stripe webhooks are idempotent, so retries cannot double-create orders.
+- `/api/health` reports database, last sync time and Stripe webhook status.
+
+## 11. Needed before launch (none block the build)
 
 1. Crusher Life Supabase org and project.
 2. Stripe account keys. Tax rates and freight rules entered in the admin panel.
@@ -177,3 +206,5 @@ The orchestrating session sequences phases, settles conflicts and reports.
    entered with the `Machine` / `Part` category convention.
 4. Final Acrium write-API examples from the Acrium team.
 5. Real logo, contact details, domain.
+6. A Vercel project connected to this repository (owner's account), with
+   environment variables set.
