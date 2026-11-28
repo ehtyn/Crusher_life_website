@@ -23,6 +23,7 @@ ROLL_R = 0.076        # shell radius (152 mm dia)
 ROLL_L = 0.465        # shell length
 SHAFT_R = 0.0125      # 25 mm shaft
 SHAFT_EXT = 0.046     # shaft protrusion beyond shell end
+BEAD_H = 0.0016       # external weld bead height
 
 
 def empty(name, parent, loc=(0, 0, 0), rot=(0, 0, 0)):
@@ -74,7 +75,7 @@ def flatted_section(r, flat, n_arc=12):
 def build_roller(prefix, parent, length=ROLL_L, radius=ROLL_R, shaft_r=SHAFT_R,
                  ext=SHAFT_EXT, loc=(0, 0, 0), rot=(0, 0, 0),
                  shell_mat="steel_brushed", cap_mat="cobalt_paint", segs=64,
-                 flat_spin=0.0):
+                 flat_spin=0.0, label=True):
     """One idler roller built along its local X axis, centred on its pivot.
     Returns the pivot Empty (parented to `parent`)."""
     piv = empty(prefix, parent, loc, rot)
@@ -121,6 +122,22 @@ def build_roller(prefix, parent, length=ROLL_L, radius=ROLL_R, shaft_r=SHAFT_R,
                   parent=piv, segments=segs, axis="X", smooth_angle=40)
         rig.lathe(f"{prefix}_seal{tag}", m(seal), material="rubber",
                   parent=piv, segments=40, axis="X", smooth_angle=40)
+        # external circumferential weld bead (shell / end-disc seam)
+        zb = L2 - 0.012
+        hb = []
+        for i in range(11):
+            a = math.pi * i / 10
+            hb.append((R - 0.0006 + BEAD_H * math.sin(a), zb - 0.0024 * math.cos(a)))
+        hb.append(hb[0])
+        rig.lathe(f"{prefix}_xweld{tag}", m(hb), material="steel_dark",
+                  parent=piv, segments=segs, axis="X", smooth_angle=80)
+    if label:
+        # ice-grey identification band
+        z0, z1 = L2 - 0.075, L2 - 0.040
+        band = [(R - 0.001, z0), (R + 0.0004, z0), (R + 0.0004, z1), (R - 0.001, z1),
+                (R - 0.001, z0)]
+        rig.lathe(f"{prefix}_band", band, material="ice_paint", parent=piv,
+                  segments=segs, axis="X", smooth_angle=40)
 
     # shaft: round body with circlip grooves, milled flats on the ends
     zA = L2 + 0.016
@@ -148,14 +165,15 @@ def build():
     L2 = ROLL_L / 2
     # lying roller: resting on its shell on the floor, yawed so the +X end cap
     # turns towards the three-quarter camera
-    build_roller(f"{SLUG}_lying", root, loc=(0.07, -0.03, R + 0.0004),
+    zc = R + BEAD_H + 0.0003     # resting on the weld beads
+    build_roller(f"{SLUG}_front", root, loc=(0.06, -0.13, zc),
                  rot=(math.radians(8), 0, math.radians(-24)))
-    # standing roller: on end, resting on its shaft flats
-    build_roller(f"{SLUG}_standing", root, loc=(-0.23, 0.20, L2 + SHAFT_EXT),
-                 rot=(0, math.radians(-90), math.radians(15)))
-    root["cam_el"] = 24.0
-    root["cam_fill"] = 1.0
-    root["cam_target_z"] = 0.42
+    # second roller lying behind, turned the other way
+    build_roller(f"{SLUG}_back", root, loc=(-0.10, 0.15, zc),
+                 rot=(math.radians(40), 0, math.radians(38)))
+    root["cam_el"] = 28.0
+    root["cam_fill"] = 1.25
+    root["cam_target_z"] = 0.5
     return root
 
 

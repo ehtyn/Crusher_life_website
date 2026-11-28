@@ -52,8 +52,17 @@ def load_build(slug):
 LAYOUT = {
     # slug: (location, z rotation deg)
     "cone-crusher": ((0.0, 0.0, 0.0), 0.0),
-    "screen-deck": ((-1.2, 5.6, 0.0), 8.0),
-    "conveyor": ((4.4, 3.6, 0.0), 62.0),
+    "screen-deck": ((1.2, 7.6, 0.0), -8.0),
+    "conveyor": ((-2.6, 5.2, 0.0), 24.0),
+}
+
+
+CAM = {
+    # aim offset from the crusher centre (world metres), distance in crusher radii
+    # desktop: crusher in the right two-thirds, darkness on the left for text
+    "desktop": dict(az=28.0, el=14.0, lens=50.0, dist=1.3, aim=(-2.0, 0.6, -0.3)),
+    # mobile 4:5: subject centred lower, dark space at the top for text
+    "mobile": dict(az=28.0, el=12.0, lens=45.0, dist=1.8, aim=(0.4, 0.8, 1.6)),
 }
 
 
@@ -69,24 +78,17 @@ def build_scene(variant):
     cc = roots["cone-crusher"]
     target, radius, h, rxy = rig.subject_frame(cc)
     rig.floor()
-    # light rig sized to the cone crusher; spot widened a little so the
-    # machines behind catch the edge of the pool and fall off into black
-    lights = rig.setup_lighting(target, radius * 1.15, cam_az=28.0)
+    # light rig sized to the cone crusher; the machines behind only catch
+    # the edge of the pool and fall off into black
+    rig.setup_lighting(target, radius * 0.85, key_az=38.0, cam_az=CAM[variant]["az"])
     (res, _) = VARIANTS[variant]
     s = bpy.context.scene
     s.render.resolution_x, s.render.resolution_y = res
-    if variant == "desktop":
-        # crusher in the right two-thirds, darkness on the left for text
-        aim = target + Vector((-2.6, 1.2, -0.25))
-        cam = rig.place_camera(aim, radius * 2.0, azimuth=24.0, elevation=11.0,
-                               lens=42.0, aspect=16 / 9, fill=0.95, name="cam_desktop")
-        rig.look_at(cam, aim)
-    else:
-        # 4:5 portrait: subject centred lower, dark space at top for text
-        aim = target + Vector((0.6, 1.0, 0.9))
-        cam = rig.place_camera(aim, radius * 1.75, azimuth=24.0, elevation=9.0,
-                               lens=40.0, aspect=4 / 5, fill=0.95, name="cam_mobile")
-        rig.look_at(cam, aim)
+    c = CAM[variant]
+    aim = target + Vector(c["aim"])
+    cam = rig.place_camera(aim, radius * c["dist"], azimuth=c["az"], elevation=c["el"],
+                           lens=c["lens"], aspect=res[0] / res[1], fill=1.0,
+                           name="cam_" + variant)
     s.camera = cam
     return roots
 

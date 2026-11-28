@@ -838,20 +838,20 @@ def job_turntable(slug, root, samples=28, frames=TURN_FRAMES, threads=0):
     mask = vignette_mask(*TURN_RES)
     from PIL import Image
     base_rot = root.rotation_euler.z
-    with render_lock(True):
-        for i in range(frames):
-            fp = d / f"{i:04d}.png"
-            if fp.exists():
-                continue
-            root.rotation_euler.z = base_rot + 2 * math.pi * i / frames
-            bpy.context.view_layer.update()
-            raw = d / f"raw_{i:04d}.png"
-            s.render.filepath = str(raw)
-            t = time.time()
+    for i in range(frames):
+        fp = d / f"{i:04d}.png"
+        if fp.exists():
+            continue
+        root.rotation_euler.z = base_rot + 2 * math.pi * i / frames
+        bpy.context.view_layer.update()
+        raw = d / f"raw_{i:04d}.png"
+        s.render.filepath = str(raw)
+        t = time.time()
+        with render_lock(True):     # per frame, so other jobs can interleave
             bpy.ops.render.render(write_still=True)
-            Image.fromarray(post(load_rgb(raw), mask)).save(fp)
-            raw.unlink()
-            print(f"[rig] {slug} frame {i + 1}/{frames} {time.time() - t:.1f}s", flush=True)
+        Image.fromarray(post(load_rgb(raw), mask)).save(fp)
+        raw.unlink()
+        print(f"[rig] {slug} frame {i + 1}/{frames} {time.time() - t:.1f}s", flush=True)
     root.rotation_euler.z = base_rot
     return encode_videos(d / "%04d.png", MEDIA_MODELS / f"{slug}-turn", 1450 * 1024)
 
