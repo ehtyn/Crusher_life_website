@@ -5,11 +5,13 @@ import { PartCard } from "@/components/product-card";
 import { relativeTime } from "@/components/relative-time";
 import { getCurrentUser } from "@/lib/auth";
 import { categoryLabel } from "@/lib/catalog";
-import { latestSync, listCategories, listParts } from "@/lib/storefront/queries";
+import { Pager } from "@/components/pager";
+import { parsePage, partsHref } from "@/lib/pagination";
+import { latestSync, listCategories, listPartsPage } from "@/lib/storefront/queries";
 
 export const metadata: Metadata = { title: "Parts" };
 
-type Search = Promise<{ q?: string | string[]; category?: string | string[] }>;
+type Search = Promise<{ q?: string | string[]; category?: string | string[]; page?: string | string[] }>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.slice(0, 120) ?? "";
 
 export default async function PartsPage({ searchParams }: { searchParams: Search }) {
@@ -17,18 +19,14 @@ export default async function PartsPage({ searchParams }: { searchParams: Search
   const q = one(sp.q).trim();
   const category = one(sp.category).trim();
   const user = await getCurrentUser();
-  const [parts, categories, synced] = await Promise.all([
-    listParts({ q, category: category || null }, user),
+  const [result, categories, synced] = await Promise.all([
+    listPartsPage({ q, category: category || null }, parsePage(one(sp.page)), user),
     listCategories(user),
     latestSync(user),
   ]);
-  const hrefFor = (c: string | null) => {
-    const p = new URLSearchParams();
-    if (q) p.set("q", q);
-    if (c) p.set("category", c);
-    const s = p.toString();
-    return s ? `/parts?${s}` : "/parts";
-  };
+  const { items: parts, total, page, pageCount } = result;
+  // Changing the category resets to page 1 (no page param).
+  const hrefFor = (c: string | null) => partsHref({ q, category: c });
 
   return (
     <main className="shell py-10 md:py-16">
@@ -92,7 +90,7 @@ export default async function PartsPage({ searchParams }: { searchParams: Search
         <section aria-label="Results" className="min-w-0">
           <div className="mb-4 flex items-center justify-between">
             <p className="tag">
-              <span className="tabular-nums text-ice">{parts.length}</span> {parts.length === 1 ? "part" : "parts"}
+              <span className="tabular-nums text-ice">{total}</span> {total === 1 ? "part" : "parts"}
               {q && (
                 <>
                   {" "}
@@ -116,6 +114,15 @@ export default async function PartsPage({ searchParams }: { searchParams: Search
                 <PartCard key={p.sku} product={p} priority={i < 3} />
               ))}
             </div>
+          )}
+          {total > 0 && (
+            <Pager
+              page={page}
+              pageCount={pageCount}
+              total={total}
+              prevHref={page > 1 ? partsHref({ q, category, page: page - 1 }) : null}
+              nextHref={page < pageCount ? partsHref({ q, category, page: page + 1 }) : null}
+            />
           )}
         </section>
       </div>

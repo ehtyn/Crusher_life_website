@@ -37,6 +37,31 @@ test("parts list, search and out-of-stock", async ({ page }) => {
   await expect(oos.getByTestId("add-to-cart")).toBeDisabled();
 });
 
+test("parts pager: page 2 and back", async ({ page }) => {
+  await page.goto("/parts");
+  const cards = page.getByTestId("product-card");
+  await expect(cards).toHaveCount(24);
+  await expect(page.getByTestId("pager-status")).toContainText(/Page 1 of 2/);
+  await expect(page.getByTestId("pager-prev")).toHaveAttribute("aria-disabled", "true");
+  const firstPage = await cards.evaluateAll((els) => els.map((e) => e.getAttribute("data-sku")));
+  await page.getByTestId("pager-next").click();
+  await expect(page).toHaveURL(/page=2/);
+  await expect(page.getByTestId("pager-status")).toContainText(/Page 2 of 2/);
+  await expect(page.getByTestId("pager-next")).toHaveAttribute("aria-disabled", "true");
+  const secondPage = await cards.evaluateAll((els) => els.map((e) => e.getAttribute("data-sku")));
+  expect(secondPage.length).toBeGreaterThan(0);
+  for (const sku of secondPage) expect(firstPage).not.toContain(sku);
+  await page.getByTestId("pager-prev").click();
+  await expect(page).not.toHaveURL(/page=/);
+  await expect(cards).toHaveCount(24);
+  await page.goBack();
+  await expect(page).toHaveURL(/page=2/);
+  await page.goto("/parts?page=999");
+  await expect(page.getByTestId("pager-status")).toContainText(/Page 2 of 2/);
+  await page.goto("/parts?page=abc");
+  await expect(page.getByTestId("pager-status")).toContainText(/Page 1 of 2/);
+});
+
 test("SKU aliases per workspace", async ({ page, context }) => {
   await signIn(page, GRANITE);
   await page.goto("/parts?q=CL-LNR-MTL-300");

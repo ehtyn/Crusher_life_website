@@ -6,7 +6,8 @@ import { q, q1, withUser } from "../db";
 import { mapProduct, PRODUCT_COLUMNS } from "../db/mappers";
 import { loadPricingContext } from "../checkout/quote";
 import { bestDiscount } from "../pricing";
-import { matchesQuery, searchScore } from "../search";
+import { clampPage, pageCount as pageCountOf, PARTS_PAGE_SIZE } from "../pagination";
+import { matchesQuery, norm, searchScore } from "../search";
 import type { Cents, DiscountRule, Product, ProductView, SessionUser } from "../types";
 
 /** A product as this viewer sees it: alias resolved, their unit price when discounted. */
@@ -46,17 +47,77 @@ export interface PartFilters {
   category?: string | null;
 }
 
-/** Parts catalogue, alias-aware search (sku, name, category, description, alias sku/name). */
-export async function listParts(filters: PartFilters, user: SessionUser | null): Promise<StorefrontProduct[]> {
+export interface PartsPage {
+  items: StorefrontProduct[];
+  /** Total rows matching the filters across all pages. */
+  total: number;
+  /** The page actually served (requested page clamped into range). */
+  page: number;
+  pageCount: number;
+}
+
+const compactSql = (expr: string) => `regexp_replace(lower(${expr}), '[^a-z0-9]+', '', 'g')`;
+
+/**
+ * Parts catalogue page, alias-aware search (sku, name, category, description, alias sku/name).
+ * Filtering, relevance ordering and paging all happen in SQL (same matching rules as
+ * matchesQuery/searchScore in lib/search.ts). The viewer's workspace aliases are joined in,
+ * so search by alias works without loading the catalogue into JS. Ordering is deterministic:
+ * relevance, category, name, sku.
+ */
+export async function listPartsPage(
+  filters: PartFilters,
+  requestedPage: number,
+  user: SessionUser | null,
+  pageSize = PARTS_PAGE_SIZE,
+): Promise<PartsPage> {
   const category = filters.category?.trim() || null;
-  const [products, { aliases, rules }] = await Promise.all([
-    category
-      ? readProducts(user, "kind = 'part' and category = $1", [category])
-      : readProducts(user, "kind = 'part'", []),
-    viewerContext(user),
-  ]);
-  const views = products.map((p) => viewFor(p, aliases, rules));
-  return filterAndRank(views, filters.q ?? "");
+  const query = (filters.q ?? "").trim();
+  const normq = norm(query);
+  const words = normq.split(" ").filter(Boolean);
+  const qn = normq.replace(/ /g, "");
+
+  const haystack = compactSql(
+    "concat_ws(' ', p.sku, p.name, coalesce(p.category, ''), coalesce(p.description, ''), coalesce(a.alias_sku, ''), coalesce(a.alias_name, ''))",
+  );
+  // Anonymous and workspace-less viewers have no aliases (and anon has no grant on the table).
+  const from = user?.workspaceId
+    ? `from public.products p left join public.sku_aliases a on a.sku = p.sku and a.workspace_id = $1::uuid`
+    : `from public.products p cross join (select null::text as alias_sku, null::text as alias_name, $1::uuid as ws) a`;
+  const where = `p.active and p.kind = 'part'
+    and ($2::text is null or p.category = $2)
+    and (cardinality($3::text[]) = 0 or (select bool_and(position(w in ${haystack}) > 0) from unnest($3::text[]) w))`;
+  const skuC = compactSql("p.sku");
+  const aliasC = compactSql("coalesce(a.alias_sku, '')");
+  const score = `case
+    when $4::text = '' then 0
+    when ${skuC} = $4 or (${aliasC} <> '' and ${aliasC} = $4) then 100
+    when starts_with(${skuC}, $4) or (${aliasC} <> '' and starts_with(${aliasC}, $4)) then 50
+    when position($5::text in trim(regexp_replace(lower(p.name), '[^a-z0-9]+', ' ', 'g'))) > 0 then 20
+    else 1 end`;
+  const base = [user?.workspaceId ?? null, category, words, qn, normq];
+
+  const { rows, total, page } = await withUser(user?.id ?? null, async (db) => {
+    const c = await q1<{ n: string }>(db, `select count(*) n ${from} where ${where}`, base.slice(0, 3));
+    const total = Number(c?.n ?? 0);
+    const page = clampPage(requestedPage, total, pageSize);
+    const rows = await q(
+      db,
+      `select ${PRODUCT_COLUMNS.split(", ").map((col) => `p.${col}`).join(", ")}, ${score} as score
+       ${from} where ${where}
+       order by score desc, p.category nulls last, p.name, p.sku
+       limit $6 offset $7`,
+      [...base, pageSize, (page - 1) * pageSize],
+    );
+    return { rows, total, page };
+  });
+  const { aliases, rules } = await viewerContext(user);
+  return {
+    items: rows.map(mapProduct).map((p) => viewFor(p, aliases, rules)),
+    total,
+    page,
+    pageCount: pageCountOf(total, pageSize),
+  };
 }
 
 /** Pure: filter by query and order by relevance (stable for ties). */
