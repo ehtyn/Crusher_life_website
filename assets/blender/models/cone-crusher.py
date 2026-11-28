@@ -507,12 +507,18 @@ def build_cylinders(root):
         rig.cyl(N(tag + "_tneck"), 0.036, zt_pin - z_rod1 + 0.01,
                 (x, 0, (zt_pin + z_rod1) / 2 - 0.01), "steel_machined", pv, verts=24,
                 bevel=0.003)
-        # port blocks + fittings (cap end and rod end) and hoses to the ring;
-        # mirrored on the cylinder beside the belt guard strut
-        sd = -1 if k == 0 else 1
-        for j, (deg, zp, land_y) in enumerate(((60, 0.71, 0.16), (25, 0.90, 0.075))):
-            a = math.radians(deg) * sd
-            land_y *= sd
+        # port blocks + fittings (cap end and rod end) and hoses down to tees
+        # on the manifold ring: (port angle deg, port z, landing y, via points)
+        if k == 0:      # beside the belt guard strut: tighter routing
+            ports = ((45, 0.71, 0.10, [(1.33, 0.13, 0.62)]),
+                     (15, 0.90, -0.07, [(1.39, 0.03, 0.78), (1.335, -0.05, 0.56)]))
+        else:
+            sd = -1 if k == N_CYL - 1 else 1    # face away from the countershaft
+            ports = ((60 * sd, 0.71, 0.19 * sd, [(1.31, 0.20 * sd, 0.62)]),
+                     (25 * sd, 0.90, 0.10 * sd,
+                      [(1.385, 0.105 * sd, 0.78), (1.335, 0.10 * sd, 0.56)]))
+        for j, (deg, zp, land_y, mid) in enumerate(ports):
+            a = math.radians(deg)
             d = Vector((math.cos(a), math.sin(a), 0))
             c = Vector((x, 0, zp))
             rig.box(N(f"{tag}_port{j}"), (0.06, 0.07, 0.07), tuple(c + d * 0.125),
@@ -523,12 +529,9 @@ def build_cylinders(root):
             lx = math.sqrt(RING_R ** 2 - land_y ** 2)
             rig.cyl(N(f"{tag}_tee{j}"), 0.019, tee_top - z_ring, (lx, land_y,
                     (tee_top + z_ring) / 2), "steel_machined", pv, verts=16, bevel=0.002)
-            if j == 0:
-                ctrl = [tuple(tip), (1.30, 0.19 * sd, zp - 0.04), (1.315, 0.165 * sd, 0.58),
-                        (lx, land_y, tee_top + 0.07), (lx, land_y, tee_top)]
-            else:
-                ctrl = [tuple(tip), (1.37, 0.085 * sd, zp - 0.04), (1.355, 0.08 * sd, 0.70),
-                        (lx, land_y, tee_top + 0.07), (lx, land_y, tee_top)]
+            out = tip + d * 0.06 - Vector((0, 0, 0.005))
+            ctrl = [tuple(tip), tuple(out), *mid, (lx, land_y, tee_top + 0.07),
+                    (lx, land_y, tee_top)]
             hose(f"{tag}_hose{j}", ctrl, 0.013, pv)
         # manifold ring clamp welded to the bracket end
         rig.tube(N(tag + "_clamp"), RING_PIPE_R + 0.01, RING_PIPE_R, 0.03,
@@ -536,7 +539,7 @@ def build_cylinders(root):
                  bevel=0.002, axis="Y")
 
     # manifold ring (open at the back where the lube drain line comes down)
-    gap = (math.radians(163), math.radians(177))
+    gap = (math.radians(165), math.radians(177))
     n = 160
     pts = []
     for i in range(n + 1):
