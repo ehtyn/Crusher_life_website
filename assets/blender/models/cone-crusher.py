@@ -572,7 +572,7 @@ def build_cylinders(root):
             verts=6, bevel=0.002)
     rig.cyl(N("acc_vcap"), 0.016, 0.03, (ax, ay, z0 + 0.495), "steel_machined", root,
             verts=16, bevel=0.003)
-    rig.tube(N("acc_label"), 0.0815, 0.079, 0.06, (ax, ay, z0 + 0.25), "ice_paint",
+    rig.tube(N("acc_label"), 0.0815, 0.079, 0.04, (ax, ay, z0 + 0.25), "ice_paint",
              root, segments=48, bevel=0.0)
     th = math.atan2(ay, ax)
     pv = pivot("acc_pv", th, root)
