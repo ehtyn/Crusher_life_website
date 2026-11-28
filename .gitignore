@@ -17,3 +17,7 @@ e2e/.auth/
 npm-debug.log*
 supabase/.temp/
 supabase/.branches/
+
+# Python
+__pycache__/
+*.pyc

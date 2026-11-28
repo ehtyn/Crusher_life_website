@@ -62,7 +62,7 @@ CAM = {
     # desktop: crusher in the right two-thirds, darkness on the left for text
     "desktop": dict(az=28.0, el=14.0, lens=50.0, dist=1.3, aim=(-2.0, 0.6, -0.3)),
     # mobile 4:5: subject centred lower, dark space at the top for text
-    "mobile": dict(az=28.0, el=12.0, lens=45.0, dist=1.8, aim=(0.4, 0.8, 1.6)),
+    "mobile": dict(az=28.0, el=12.0, lens=45.0, dist=1.8, aim=(-0.7, 0.4, 1.6)),
 }
 
 
