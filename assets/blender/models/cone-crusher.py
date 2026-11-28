@@ -2,8 +2,9 @@
 
 Real scale (metres). Bottom to top: I-beam skid with bolted base plates,
 ribbed main frame, countershaft housing + V-belt sheave + cobalt belt guard
-and drive motor on the +X side, ring of tramp-release coil springs with
-through-bolts, adjustment ring, threaded bowl with gear track and two
+and drive motor on the +X side, ring of double-acting hydraulic tramp-release
+cylinders (clevis-pinned to frame brackets and to the adjustment ring, with
+port blocks, hoses, a manifold ring and a nitrogen accumulator), adjustment ring, threaded bowl with gear track and two
 hydraulic adjustment drives, feed hopper. Through the hopper the cobalt
 mantle and its feed plate are visible.
 
@@ -85,8 +86,10 @@ Z_MB = Z_BT - CONCAVE_Z0 - CONCAVE_H      # mantle base
 Z_HT = 2.52                               # hopper top
 Z_CS = 0.80                               # countershaft axis height
 CS_THETA = math.radians(-10.0)            # countershaft direction (towards +X)
-SPR_R = 1.17
-N_SPR = 12
+CYL_R = 1.17                              # tramp-release cylinder circle
+N_CYL = 12
+RING_R = 1.325                            # hydraulic manifold ring
+RING_PIPE_R = 0.022
 
 
 # ---------------------------------------------------------------------------
@@ -207,23 +210,6 @@ def hose(name, ctrl, r, parent, material="rubber", fit_mat="steel_machined"):
         d = (b - a).normalized()
         sweep(f"{name}_fit{k}", [a - d * 0.01, a + d * 0.07], r * 1.35, fit_mat,
               parent, seg=6, smooth_angle=20)
-
-
-def spring(name, R, wire, z0, z1, turns, material, parent, loc=(0, 0, 0),
-           per_turn=26, seg=10):
-    """Real helical compression spring with closed (ground) ends."""
-    n = int(turns * per_turn)
-    pts, nrm = [], []
-    h = (z1 - z0) - 2 * wire
-    for i in range(n + 1):
-        t = i / n
-        a = 2 * math.pi * turns * t
-        f = t - 0.82 * math.sin(2 * math.pi * t) / (2 * math.pi)  # dead coils
-        z = z0 + wire + h * f
-        pts.append((R * math.cos(a), R * math.sin(a), z))
-        nrm.append((math.cos(a), math.sin(a), 0))
-    return sweep(name, pts, wire, material, parent, seg=seg, loc=loc,
-                 normals=nrm, smooth_angle=80)
 
 
 def gear_ring(name, r_in, r_root, r_tip, teeth, z0, z1, material, parent,
@@ -393,7 +379,7 @@ def build_main_frame(root):
               [(1.30, Z_FL1 - 0.004), (1.335, Z_FL1 - 0.004), (1.335, Z_FL1 + 0.004),
                (1.30, Z_FL1 + 0.004), (1.30, Z_FL1 - 0.004)],
               material="steel_machined", parent=root, segments=128)
-    # radial gussets between springs (skip the one where the countershaft sits)
+    # radial gussets between the cylinders (skip the one where the countershaft sits)
     for k in range(12):
         if k == 0:
             continue
@@ -437,35 +423,163 @@ def build_main_frame(root):
             pv, bevel=0.006)
 
 
-def build_springs(root):
-    for k in range(N_SPR):
+def clevis(name, parent, x, z0, z_pin, gap, thick=0.025, half_len=0.06,
+           material="carbon_paint"):
+    """Pair of clevis lug plates (XZ plane, in a pivot frame) standing on z0,
+    with a rounded top around a pin axis (along Y) at (x, z_pin)."""
+    poly = [(x - half_len, z0), (x + half_len, z0)]
+    for i in range(13):
+        a = math.pi * i / 12
+        poly.append((x + half_len * math.cos(a), z_pin + half_len * math.sin(a)))
+    for s in (-1, 1):
+        prism(f"{name}_lug{s:+d}", poly, thick, material, parent, "XZ",
+              off=s * (gap / 2 + thick / 2), bevel=0.004)
+
+
+def pin(name, parent, x, z, r, length):
+    """Clevis pin along Y with a head and a retaining collar."""
+    rig.cyl(N(name), r, length, (x, 0, z), "steel_machined", parent, axis="Y",
+            verts=20, bevel=0.002)
+    for k, s in enumerate((-1, 1)):
+        rig.cyl(N(f"{name}_head{k}"), r * 1.45, 0.012, (x, s * (length / 2 - 0.006), z),
+                "steel_machined", parent, axis="Y", verts=20, bevel=0.002)
+
+
+def build_cylinders(root):
+    """Ring of double-acting tramp-release cylinders: bottom clevis on a
+    bracket welded to the shell / bottom flange, carbon barrel, chrome rod up
+    through the top flange to a pinned clevis on the adjustment ring, port
+    blocks with hoses to a manifold ring, and a nitrogen accumulator."""
+    x = CYL_R
+    zb_pin, zt_pin = 0.53, Z_AR1 + 0.10
+    z_cap0, z_bar0, z_bar1, z_head1 = 0.60, 0.655, 0.955, 1.01
+    z_ring = 0.43
+    tee_top = z_ring + RING_PIPE_R + 0.02
+    for k in range(N_CYL):
         th = CS_THETA + math.radians(15 + 30 * k)
-        x, y = SPR_R * math.cos(th), SPR_R * math.sin(th)
-        tag = f"spr{k:02d}"
-        rig.cyl(N(tag + "_rod"), 0.03, Z_AR1 + 0.10 - 0.40, (x, y, (Z_AR1 + 0.10 + 0.40) / 2), "steel_brushed",
-                root, verts=16, bevel=0.003)
-        # bottom: jam nuts + cup seat
-        rig.hex_bolt(N(tag + "_nut0"), 0.085, (x, y, 0.53), (0, 0, -1), "bolt", root)
-        rig.hex_bolt(N(tag + "_nut1"), 0.085, (x, y, 0.468), (0, 0, -1), "bolt",
-                     root, washer=False)
-        rig.lathe(N(tag + "_seat0"),
-                  [(0.036, 0.53), (0.135, 0.53), (0.142, 0.54), (0.142, 0.57),
-                   (0.125, 0.58), (0.075, 0.58), (0.072, 0.62), (0.036, 0.62),
-                   (0.036, 0.53)],
-                  (x, y, 0), "steel_machined", root, segments=40, bevel=0.003)
-        spring(tag, 0.097, 0.024, 0.58, Z_FL0 - 0.035, 7.25, "steel_brushed", root,
-               (x, y, 0))
-        rig.lathe(N(tag + "_seat1"),
-                  [(0.036, Z_FL0 - 0.06), (0.072, Z_FL0 - 0.06), (0.075, Z_FL0 - 0.035),
-                   (0.125, Z_FL0 - 0.035), (0.142, Z_FL0 - 0.025), (0.142, Z_FL0),
-                   (0.036, Z_FL0), (0.036, Z_FL0 - 0.06)],
-                  (x, y, 0), "steel_machined", root, segments=40, bevel=0.003)
-        # top: nut on the adjustment ring
-        rig.hex_bolt(N(tag + "_nut2"), 0.085, (x, y, Z_AR1), (0, 0, 1), "bolt", root)
-        rig.hex_bolt(N(tag + "_nut3"), 0.085, (x, y, Z_AR1 + 0.061), (0, 0, 1),
-                     "bolt", root, washer=False)
-        rig.cyl(N(tag + "_rodtip"), 0.026, 0.02, (x, y, Z_AR1 + 0.11), "steel_machined",
-                root, verts=16, bevel=0.004)
+        tag = f"cyl{k:02d}"
+        pv = pivot(tag + "_pv", th, root)
+        # bottom bracket: plate on the bottom flange welded to the shell,
+        # gusset under the overhang, clevis lugs, pin
+        rig.box(N(tag + "_brk"), (1.30 - 0.945, 0.16, 0.08),
+                ((1.30 + 0.945) / 2, 0, Z_SH0 + 0.04), "carbon_paint", pv, bevel=0.005)
+        prism(tag + "_gus", [(1.055, Z_SH0 - 0.08), (1.28, Z_SH0), (1.055, Z_SH0)],
+              0.03, "carbon_paint", pv, "XZ", bevel=0.003)
+        clevis(tag + "_bc", pv, x, Z_SH0 + 0.08, zb_pin, 0.10)
+        pin(tag + "_bpin", pv, x, zb_pin, 0.022, 0.175)
+        # cylinder: base eye, end cap, barrel, head, gland
+        rig.tube(N(tag + "_beye"), 0.055, 0.022, 0.09, (x, 0, zb_pin), "graphite_paint",
+                 pv, segments=32, bevel=0.004, axis="Y")
+        rig.cyl(N(tag + "_neck"), 0.042, z_cap0 - zb_pin + 0.005,
+                (x, 0, (zb_pin + z_cap0) / 2 + 0.01), "graphite_paint", pv, verts=24,
+                bevel=0.0)
+        rig.cyl(N(tag + "_cap"), 0.118, z_bar0 - z_cap0 + 0.005,
+                (x, 0, (z_cap0 + z_bar0) / 2), "graphite_paint", pv, verts=40,
+                bevel=0.006)
+        rig.cyl(N(tag + "_barrel"), 0.10, z_bar1 - z_bar0 + 0.01,
+                (x, 0, (z_bar0 + z_bar1) / 2), "carbon_paint", pv, verts=40, bevel=0.0)
+        rig.cyl(N(tag + "_head"), 0.118, z_head1 - z_bar1,
+                (x, 0, (z_bar1 + z_head1) / 2), "graphite_paint", pv, verts=40,
+                bevel=0.006)
+        rig.bolt_circle(N(tag + "_hb"), 0.094, 6, z_head1, 0.022, pv,
+                        phase=math.pi / 6, center=(x, 0))
+        rig.cyl(N(tag + "_gland"), 0.068, 0.028, (x, 0, z_head1 + 0.013),
+                "steel_machined", pv, verts=32, bevel=0.004)
+        # chrome rod: through a bushed bore in the top flange and the
+        # adjustment ring, out through the clevis base into the rod eye
+        z_rod1 = Z_AR1 + 0.045
+        rig.cyl(N(tag + "_rod"), 0.045, z_rod1 - z_head1,
+                (x, 0, (z_head1 + z_rod1) / 2), "chrome", pv, verts=32, bevel=0.002)
+        rig.tube(N(tag + "_bush"), 0.072, 0.0455, 0.016, (x, 0, Z_FL0 - 0.008),
+                 "steel_machined", pv, segments=32, bevel=0.002)
+        # top: clevis bracket bolted on the adjustment ring, rod eye, pin
+        rig.box(N(tag + "_tbase"), (0.22, 0.18, 0.03), (x, 0, Z_AR1 + 0.015),
+                "carbon_paint", pv, bevel=0.004)
+        for bx in (-1, 1):
+            for by in (-1, 1):
+                rig.hex_bolt(N(f"{tag}_tb{bx:+d}{by:+d}"), 0.026,
+                             (x + bx * 0.085, by * 0.065, Z_AR1 + 0.03), (0, 0, 1),
+                             "bolt", pv)
+        clevis(tag + "_tc", pv, x, Z_AR1 + 0.03, zt_pin, 0.10, half_len=0.05)
+        pin(tag + "_tpin", pv, x, zt_pin, 0.02, 0.175)
+        rig.tube(N(tag + "_teye"), 0.05, 0.02, 0.09, (x, 0, zt_pin), "steel_machined",
+                 pv, segments=32, bevel=0.004, axis="Y")
+        rig.cyl(N(tag + "_tneck"), 0.036, zt_pin - z_rod1 + 0.01,
+                (x, 0, (zt_pin + z_rod1) / 2 - 0.01), "steel_machined", pv, verts=24,
+                bevel=0.003)
+        # port blocks + fittings (cap end and rod end) and hoses to the ring;
+        # mirrored on the cylinder beside the belt guard strut
+        sd = -1 if k == 0 else 1
+        for j, (deg, zp, land_y) in enumerate(((60, 0.71, 0.16), (25, 0.90, 0.075))):
+            a = math.radians(deg) * sd
+            land_y *= sd
+            d = Vector((math.cos(a), math.sin(a), 0))
+            c = Vector((x, 0, zp))
+            rig.box(N(f"{tag}_port{j}"), (0.06, 0.07, 0.07), tuple(c + d * 0.125),
+                    "graphite_paint", pv, rot=(0, 0, a), bevel=0.004)
+            rig.cyl(N(f"{tag}_fit{j}"), 0.017, 0.04, tuple(c + d * 0.175),
+                    "steel_machined", pv, rot=(0, 0, a), axis="X", verts=6, bevel=0.002)
+            tip = c + d * 0.195
+            lx = math.sqrt(RING_R ** 2 - land_y ** 2)
+            rig.cyl(N(f"{tag}_tee{j}"), 0.019, tee_top - z_ring, (lx, land_y,
+                    (tee_top + z_ring) / 2), "steel_machined", pv, verts=16, bevel=0.002)
+            if j == 0:
+                ctrl = [tuple(tip), (1.30, 0.19 * sd, zp - 0.04), (1.315, 0.165 * sd, 0.58),
+                        (lx, land_y, tee_top + 0.07), (lx, land_y, tee_top)]
+            else:
+                ctrl = [tuple(tip), (1.37, 0.085 * sd, zp - 0.04), (1.355, 0.08 * sd, 0.70),
+                        (lx, land_y, tee_top + 0.07), (lx, land_y, tee_top)]
+            hose(f"{tag}_hose{j}", ctrl, 0.013, pv)
+        # manifold ring clamp welded to the bracket end
+        rig.tube(N(tag + "_clamp"), RING_PIPE_R + 0.01, RING_PIPE_R, 0.03,
+                 (RING_R, 0, z_ring), "steel_machined", pv, segments=24,
+                 bevel=0.002, axis="Y")
+
+    # manifold ring (open at the back where the lube drain line comes down)
+    gap = (math.radians(163), math.radians(177))
+    n = 160
+    pts = []
+    for i in range(n + 1):
+        a = gap[1] + (2 * math.pi - (gap[1] - gap[0])) * i / n
+        pts.append((RING_R * math.cos(a), RING_R * math.sin(a), z_ring))
+    sweep("manifold", pts, RING_PIPE_R, "steel_brushed", root, seg=16, smooth_angle=50)
+    for k, a in enumerate(gap):
+        t = Vector((-math.sin(a), math.cos(a), 0)) * (1 if k == 0 else -1)
+        p = Vector((RING_R * math.cos(a), RING_R * math.sin(a), z_ring))
+        sweep(f"manifold_plug{k}", [p - t * 0.005, p + t * 0.02], RING_PIPE_R * 1.3,
+              "steel_machined", root, seg=6, smooth_angle=20)
+
+    # nitrogen accumulator on the left skid rail, hard-piped to the ring
+    ax, ay = -0.95, -1.25
+    rig.box(N("acc_base"), (0.20, 0.20, 0.02), (ax, ay, Z_SKID + 0.01), "graphite_paint",
+            root, bevel=0.004)
+    for bx in (-1, 1):
+        for by in (-1, 1):
+            rig.hex_bolt(N(f"acc_bb{bx:+d}{by:+d}"), 0.024,
+                         (ax + bx * 0.075, ay + by * 0.075, Z_SKID + 0.02), (0, 0, 1),
+                         "bolt", root)
+    z0 = Z_SKID + 0.02
+    rig.lathe(N("acc_bottle"),
+              [(0, z0), (0.05, z0), (0.07, z0 + 0.015), (0.08, z0 + 0.05),
+               (0.08, z0 + 0.36), (0.072, z0 + 0.40), (0.05, z0 + 0.43),
+               (0.03, z0 + 0.442), (0, z0 + 0.445)],
+              (ax, ay, 0), "graphite_paint", root, segments=48, bevel=0.0,
+              smooth_angle=40)
+    rig.cyl(N("acc_valve"), 0.022, 0.04, (ax, ay, z0 + 0.46), "steel_machined", root,
+            verts=6, bevel=0.002)
+    rig.cyl(N("acc_vcap"), 0.016, 0.03, (ax, ay, z0 + 0.495), "steel_machined", root,
+            verts=16, bevel=0.003)
+    rig.tube(N("acc_label"), 0.0815, 0.079, 0.06, (ax, ay, z0 + 0.25), "ice_paint",
+             root, segments=48, bevel=0.0)
+    th = math.atan2(ay, ax)
+    pv = pivot("acc_pv", th, root)
+    ra = math.hypot(ax, ay)
+    rig.cyl(N("acc_port"), 0.03, 0.05, (ra - 0.09, 0, z_ring), "steel_machined", pv,
+            axis="X", verts=6, bevel=0.003)
+    sweep("acc_line", [(RING_R + 0.01, 0, z_ring), (ra - 0.11, 0, z_ring)], 0.014,
+          "steel_brushed", pv, seg=12)
+    rig.cyl(N("acc_tee"), RING_PIPE_R + 0.008, 0.05, (RING_R + 0.015, 0, z_ring),
+            "steel_machined", pv, axis="X", verts=16, bevel=0.002)
 
 
 def build_adjustment(root):
@@ -710,7 +824,7 @@ def build():
     root = rig.new_root(SLUG)
     build_skid(root)
     build_main_frame(root)
-    build_springs(root)
+    build_cylinders(root)
     build_adjustment(root)
     build_top(root)
     build_drive(root)
