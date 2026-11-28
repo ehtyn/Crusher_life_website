@@ -27,7 +27,7 @@ SLUG = "conveyor"
 R = idler.ROLL_R
 RL = idler.ROLL_L
 EXT = idler.SHAFT_EXT
-BELT_W = 1.2
+BELT_W = 1.45                # covers ~90% of the wing rolls
 BELT_T = 0.018
 GAP = 0.0015                 # belt rests on rolls (no intersection)
 ZB = 1.0                     # belt underside on the centre roll
@@ -39,7 +39,7 @@ TROUGH = 35.0
 FLAT_HALF = RL / 2 + 0.05    # half width of the flat (centre roll) zone
 FILLET = 0.045               # half width of the belt's bend zone
 XT0, XT1 = 0.40, XP          # trough -> flat transition
-YS = 0.75                    # stringer web inner face
+YS = 0.88                    # stringer web inner face
 SH, SBF, STW, STF = 0.20, 0.075, 0.008, 0.010   # channel C200 x 75
 BASE_TOP = ZB - GAP - 2 * R - 0.035              # idler base flange top
 ZS = BASE_TOP - 0.008                            # stringer top
@@ -47,10 +47,11 @@ ZSB = ZS - SH                                    # stringer bottom
 STR_X0, STR_X1 = -2.22, XP + 0.22
 IDLER_X = (-1.80, -0.70, 0.40, 1.33)
 RET_X = (-1.25, 0.90)
-RET_L = 1.35
+RET_L = 1.60
 LEG_X = (-1.95, -0.10, 1.70)
 LEG_W = 0.08
 LEG_Y = YS + SBF / 2
+YB_BRG = YS + SBF + 0.18     # plummer block centre
 
 
 def smooth(t):
@@ -177,8 +178,21 @@ def channel(name, side, root):
     poly = [(s * y, z) for y, z in poly]
     if s < 0:
         poly.reverse()
-    return idler.prism(name, poly, STR_X0, STR_X1, axis="X",
-                       material="graphite_paint", parent=root, bevel=0.002)
+    ob = idler.prism(name, poly, STR_X0, STR_X1, axis="X",
+                     material="graphite_paint", parent=root, bevel=0.002)
+    # brushed-steel nosing on both flange lips (catches the light)
+    for zc in (ZS - STF / 2, ZSB + STF / 2):
+        rig.box(f"{name}_nose{int(zc*1000)}", (STR_X1 - STR_X0, 0.004, STF + 0.004),
+                ((STR_X0 + STR_X1) / 2, s * (YS + SBF + 0.002), zc), "steel_brushed",
+                root, bevel=0.0012)
+    # splice / stitch bolts along the web, inside the channel
+    nb = 14
+    for k in range(nb):
+        x = STR_X0 + 0.12 + (STR_X1 - STR_X0 - 0.24) * k / (nb - 1)
+        for zz in (ZS - 0.06, ZSB + 0.06):
+            rig.hex_bolt(f"{name}_wb{k}_{int(zz*100)}", 0.02, (x, s * (YS + STW), zz),
+                         (0, s, 0), "bolt", root)
+    return ob
 
 
 def bolt(name, loc, normal, root, size=0.024):
@@ -318,7 +332,7 @@ def legs(root):
 # ---- head pulley -------------------------------------------------------------
 def head_pulley(root):
     pre = f"{SLUG}_head"
-    fw = 0.65
+    fw = 0.75
     loc = (XP, 0, ZP)
     rig.lathe(f"{pre}_lag", [(RP - 0.012, -fw), (RP - 0.003, -fw), (RP, -fw + 0.006),
                              (RP, fw - 0.006), (RP - 0.003, fw), (RP - 0.012, fw),
@@ -345,7 +359,7 @@ def head_pulley(root):
             bolt(f"{pre}_hb{sd}{k}", (XP + 0.072 * math.cos(a), ye + side * 0.05,
                                       ZP + 0.072 * math.sin(a)), (0, side, 0), root, 0.016)
         # plummer block bearing on a bracket off the stringer
-        yb = side * 0.93
+        yb = side * YB_BRG
         rig.box(f"{pre}_pbase{sd}", (0.36, 0.09, 0.04), (XP, yb, ZP - 0.11),
                 "graphite_paint", root, bevel=0.004)
         rig.cyl(f"{pre}_phous{sd}", 0.095, 0.10, (XP, yb, ZP), "graphite_paint", root,
@@ -375,7 +389,7 @@ def head_pulley(root):
                 bolt(f"{pre}_bpb{sd}{int(dx*10)}{int(dz*100)}",
                      (XP + dx, side * (YS + SBF + 0.012), ZSB + dz), (0, side, 0), root, 0.022)
     # shaft
-    rig.cyl(f"{pre}_shaft", 0.045, 2.04, loc, "steel_machined", root, verts=48, axis="Y",
+    rig.cyl(f"{pre}_shaft", 0.045, 2 * (YB_BRG + 0.09), loc, "steel_machined", root, verts=48, axis="Y",
             bevel=0.003)
 
 
@@ -383,7 +397,7 @@ def head_pulley(root):
 def skirts(root):
     th = TROUGH
     prof = belt_profile(th)
-    ysk = 0.43
+    ysk = 0.47
     # belt top height at ysk
     zt = None
     for (s, u, v, ph) in prof:
