@@ -180,8 +180,8 @@ export function Hero({ title, body, cta, basePath = "/media/hero" }: Props) {
         <div className="hero-scrim absolute inset-0" />
       </div>
 
-      <div className="shell relative flex h-full flex-col justify-end pb-12 md:pb-20">
-        <div className="hero-copy max-w-3xl">
+      <div className="shell relative flex h-full flex-col justify-start pt-10 md:justify-end md:pt-0 md:pb-20">
+        <div className="hero-copy max-w-3xl md:max-w-[44%]">
           <h1 className="display">{title}</h1>
           <p className="mt-6 max-w-xl text-base leading-relaxed text-ice-dim md:text-lg">{body}</p>
           <div className="mt-8">
