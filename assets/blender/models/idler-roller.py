@@ -148,10 +148,10 @@ def build():
     L2 = ROLL_L / 2
     # lying roller: resting on its shell on the floor, yawed so the +X end cap
     # turns towards the three-quarter camera
-    build_roller(f"{SLUG}_lying", root, loc=(0.11, -0.03, R + 0.0004),
+    build_roller(f"{SLUG}_lying", root, loc=(0.07, -0.03, R + 0.0004),
                  rot=(math.radians(8), 0, math.radians(-24)))
     # standing roller: on end, resting on its shaft flats
-    build_roller(f"{SLUG}_standing", root, loc=(-0.19, 0.20, L2 + SHAFT_EXT),
+    build_roller(f"{SLUG}_standing", root, loc=(-0.23, 0.20, L2 + SHAFT_EXT),
                  rot=(0, math.radians(-90), math.radians(15)))
     root["cam_el"] = 24.0
     root["cam_fill"] = 1.0

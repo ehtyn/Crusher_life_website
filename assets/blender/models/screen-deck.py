@@ -523,12 +523,6 @@ def build_base(root):
                                             (0, 0, 1)) for ax in (-1, 1) for ay in (-1, 1)],
                      root, 0.034)
             cols.append((tag, xb, sy * SPRING_Y, z_cap, h))
-            # gusset plates at column head
-            for gy in (-1, 1):
-                pts = [(xb - 0.13, z_cap - 0.03), (xb + 0.13, z_cap - 0.03),
-                       (xb + 0.13, z_cap - 0.03), (xb, z_cap - 0.03)]
-            for gx in (-1, 1):
-                pts = [(sy * SPRING_Y - 0.004, 0), (0, 0)]
             # knee gussets on X faces of the column
             for gx in (-1, 1):
                 x_face = xb + gx * 0.13
@@ -573,16 +567,17 @@ def build_drive(root, body, yp):
     yprim = yp
     rig.lathe(f"{SLUG}_pulleyE", [(0.0, -0.06), (0.21, -0.06), (0.21, 0.06), (0.0, 0.06)],
               (ex, yprim, ez), "steel_dark", root, segments=48, bevel=0.003, axis="Y")
-    # motor on a floor base, outside the support frame
-    mx, mz = ex + 0.55, 0.42
+    # motor tucked under the body on a slide base carried by the frame tie
     rm = 0.17
-    ym0 = yprim - 0.12             # motor shaft-end flange plane
-    ym1 = ym0 - 0.60
+    zb0 = 0.40                     # top of the longitudinal tie beam
+    mz = zb0 + 0.05 + 0.02 + 0.06 + rm
+    mx = ex + 0.50
+    ym0 = yprim + 0.12             # motor drive-end flange plane
     rig.lathe(f"{SLUG}_pulleyM", [(0.0, -0.05), (0.11, -0.05), (0.11, 0.05), (0.0, 0.05)],
               (mx, yprim, mz), "steel_dark", root, segments=40, bevel=0.003, axis="Y")
     rig.cyl(f"{SLUG}_mshaft", 0.03, abs(ym0 - yprim) + 0.04, (mx, (ym0 + yprim) / 2, mz),
             "steel_machined", root, axis="Y", verts=20)
-    # motor body: finned frame
+    # motor body: finned frame (extends +Y, under the screen)
     prof = [(0.0, 0.0), (0.12, 0.0), (0.15, 0.02), (rm, 0.02), (rm, 0.05)]
     nf = 11
     for i in range(nf):
@@ -590,27 +585,32 @@ def build_drive(root, body, yp):
         prof += [(rm, z0), (rm + 0.022, z0 + 0.004), (rm + 0.022, z0 + 0.02), (rm, z0 + 0.024)]
     zt = 0.05 + nf * 0.04
     prof += [(rm, zt + 0.01), (rm - 0.01, zt + 0.03), (0.15, zt + 0.12), (0.0, zt + 0.13)]
-    prof = [(r, -z) for (r, z) in prof][::-1]
     rig.lathe(f"{SLUG}_motor", prof, (mx, ym0, mz), "carbon_paint", root, segments=56,
               bevel=0.0, axis="Y")
-    # terminal box on top
-    rig.box(f"{SLUG}_mterm", (0.16, 0.20, 0.08), (mx, ym0 - 0.25, mz + rm + 0.06),
+    ylen = zt + 0.13
+    # terminal box on the side
+    rig.box(f"{SLUG}_mterm", (0.10, 0.20, 0.16), (mx + rm + 0.07, ym0 + 0.22, mz),
             "carbon_paint", root, bevel=0.006)
-    # feet + slide base
+    # feet, slide rails, base plate on the tie beam + inner pedestal
+    yc = ym0 + ylen / 2
     for k in (-1, 1):
-        rig.box(f"{SLUG}_mfoot{k}", (0.05, 0.36, mz - rm + 0.04), (mx + k * 0.15, ym0 - 0.30,
-                                                                   (mz - rm + 0.04) / 2 + 0.06),
-                "carbon_paint", root, bevel=0.003)
-    rig.box(f"{SLUG}_mbase", (0.56, 0.78, 0.06), (mx, ym0 - 0.27, 0.03), "graphite_paint",
-            root, bevel=0.004)
-    for k in (-1, 1):
-        rig.box(f"{SLUG}_mrail{k}", (0.09, 0.66, 0.02), (mx + k * 0.15, ym0 - 0.30, 0.07),
+        hf = mz - rm + 0.03 - (zb0 + 0.07)
+        rig.box(f"{SLUG}_mfoot{k}", (0.05, ylen * 0.6, hf),
+                (mx + k * 0.15, yc, zb0 + 0.07 + hf / 2), "carbon_paint", root, bevel=0.003)
+        rig.box(f"{SLUG}_mrail{k}", (0.09, ylen * 0.8, 0.02), (mx + k * 0.15, yc, zb0 + 0.06),
                 "steel_dark", root, bevel=0.002)
-    hex_nuts(f"{SLUG}_mnuts", [((mx + kx * 0.15, ym0 - 0.30 + ky * 0.12, 0.08), (0, 0, 1))
+    yb0, yb1 = yprim - 0.07, ym0 + ylen + 0.04
+    rig.box(f"{SLUG}_mbase", (0.56, yb1 - yb0, 0.05), (mx, (yb0 + yb1) / 2, zb0 + 0.025),
+            "graphite_paint", root, bevel=0.004)
+    rig.box(f"{SLUG}_mped", (0.30, 0.16, zb0), (mx, yb1 - 0.12, zb0 / 2), "graphite_paint",
+            root, bevel=0.004)
+    rig.box(f"{SLUG}_mpedf", (0.40, 0.26, 0.02), (mx, yb1 - 0.12, 0.01), "steel_dark",
+            root, bevel=0.002)
+    hex_nuts(f"{SLUG}_mnuts", [((mx + kx * 0.15, yc + ky * ylen * 0.22, zb0 + 0.07), (0, 0, 1))
                                for kx in (-1, 1) for ky in (-1, 1)], root, 0.03)
     # tensioning screw block
-    rig.box(f"{SLUG}_mtens", (0.08, 0.06, 0.08), (mx + 0.24, ym0 - 0.03, 0.10), "steel_dark",
-            root, bevel=0.003)
+    rig.box(f"{SLUG}_mtens", (0.06, 0.08, 0.08), (mx - 0.26, ym0 + 0.05, zb0 + 0.09),
+            "steel_dark", root, bevel=0.003)
     # belt guard (cobalt): stadium prism around both pulleys in the XZ plane
     pts = stadium((ex, ez), 0.29, (mx, mz), 0.19, n=18)
     gy0, gy1 = yprim + 0.09, yprim - 0.09
@@ -632,9 +632,9 @@ def build_drive(root, body, yp):
                                 (0, -1, 0)) for a in (0.6, 2.0, 3.4, 4.8)] +
              [((mx + 0.12 * math.cos(a), gy1 - 0.004, mz + 0.12 * math.sin(a)), (0, -1, 0))
               for a in (0.3, 3.0)], root, 0.024)
-    # guard support post to the motor base
-    rig.box(f"{SLUG}_gpost", (0.05, 0.05, mz - 0.19 - 0.06), (mx, yprim, (mz - 0.19 + 0.06) / 2),
-            "graphite_paint", root, bevel=0.003)
+    # guard support post down to the motor base
+    rig.box(f"{SLUG}_gpost", (0.05, 0.05, mz - 0.19 - (zb0 + 0.05) + 0.01),
+            (mx, yprim, (mz - 0.19 + zb0 + 0.05) / 2), "graphite_paint", root, bevel=0.003)
     return Lg
 
 

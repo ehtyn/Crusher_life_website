@@ -20,7 +20,7 @@ XI, XO = 0.55, 0.65            # side plate inner / outer face
 SHAFT = (0.35, 1.75)           # eccentric shaft (y, z)
 FW_R = 0.82                    # flywheel radius
 FW_X = 1.075                   # flywheel centre plane |x|
-FIX_TOP, FIX_BOT = (-0.99, 2.07), (-0.82, 0.62)   # fixed jaw crest line
+FIX_TOP, FIX_BOT = (-1.0, 2.17), (-0.82, 0.62)   # fixed jaw crest line
 SW_TOP, SW_BOT = (-0.15, 2.0), (-0.62, 0.62)     # swing jaw crest line
 DIE_T, DIE_H = 0.08, 0.045     # die backing thickness, tooth height
 
@@ -206,7 +206,7 @@ def spoked_wheel(tag, sx, parent, sheave):
 # --------------------------------------------------------------------------
 def build():
     root = rig.new_root(SLUG)
-    root["cam_el"] = 30.0
+    root["cam_el"] = 36.0
     root["cam_az"] = 35.0
     root["cam_fill"] = 0.84
     root["cam_target_z"] = 0.48
@@ -338,9 +338,9 @@ def build():
     # fixed jaw die + wedge clamp at top
     toothed_die("die_fixed", 2 * XI - 0.1, FIX_BOT, FIX_TOP, +1, root)
     for k in range(4):
-        rig.box(N(f"fixclamp{k}"), (0.12, 0.07, 0.06), (-0.36 + k * 0.24, -1.15, 2.15),
+        rig.box(N(f"fixclamp{k}"), (0.12, 0.07, 0.1), (-0.36 + k * 0.24, -1.165, 2.17),
                 "steel_dark", root, bevel=0.008)
-        rig.hex_bolt(N(f"fixwb{k}"), 0.03, (-0.36 + k * 0.24, -1.16, 2.18),
+        rig.hex_bolt(N(f"fixwb{k}"), 0.03, (-0.36 + k * 0.24, -1.175, 2.22),
                      (0, 0, 1), parent=root)
 
     # cheek plates (bare wear steel) on the chamber sides
@@ -348,7 +348,7 @@ def build():
           (SW_TOP[0] - 0.1, 1.96), (FIX_TOP[0] + 0.005, 1.96)]
     for s in (-1, 1):
         prism_yz(f"cheek_{'R' if s > 0 else 'L'}", ch, *sorted((s * (XI - 0.05), s * XI)),
-                 "steel_brushed", root, 0.006)
+                 "steel_dark", root, 0.006)
 
     # ---------------- pitman / swing jaw ----------------
     swdy, swdz = SW_TOP[0] - SW_BOT[0], SW_TOP[1] - SW_BOT[1]
