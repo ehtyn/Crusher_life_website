@@ -79,17 +79,6 @@ def build_mantle(root):
                 "steel_machined", epv, verts=24, bevel=0.004)
         rig.tube(N(f"eye_ring{k}"), 0.055, 0.03, 0.024, (x, 0, H + 0.098), "bolt",
                  epv, segments=32, bevel=0.006, axis="X")
-    # lifting lugs cast on the wear surface (2x, on the upper cone)
-    for k in range(2):
-        a = math.pi * k + math.radians(-60)
-        lpv = pivot(f"lug_pv{k}", a, pv)
-        z = 0.78
-        r = cc.mantle_r(z)
-        prism(f"lug{k}", [(r - 0.03, z - 0.06), (r + 0.045, z - 0.03),
-                          (r + 0.045, z + 0.03), (r - 0.04, z + 0.07)],
-              0.07, "cobalt_paint", lpv, plane="XZ", bevel=0.01)
-        rig.cyl(N(f"lug_hole{k}"), 0.018, 0.072, (r + 0.012, 0, z + 0.0),
-                "steel_dark", lpv, axis="Y", verts=20, bevel=0.0)
 
 
 def build_concave(root):
@@ -124,7 +113,7 @@ def build_concave(root):
     # machined top face ring (inner lip)
     rin_t = cc.concave_inner_r(H)
     rig.tube(N("top_face"), ro1 - 0.06, rin_t + 0.01, 0.006, (0, 0, H - 0.002),
-             "steel_machined", pv, segments=144, bevel=0.0)
+             "steel_brushed", pv, segments=144, bevel=0.0)
     # cobalt identification band under the top seat
     zb = H - seat - 0.035
     rb = ro1 - 0.03 + (ro0 - ro1) * (1 - zb / H) + 0.004
@@ -149,7 +138,7 @@ def build_concave(root):
         prism(f"clug{k}", [(x - 0.09, H), (x + 0.09, H), (x + 0.06, H + 0.07),
                            (x - 0.06, H + 0.07)], 0.06, "steel_dark", lpv,
               plane="XZ", bevel=0.008)
-        rig.tube(N(f"clug_eye{k}"), 0.06, 0.028, 0.06, (x, 0, H + 0.075), "steel_dark",
+        rig.tube(N(f"clug_eye{k}"), 0.07, 0.03, 0.06, (x, 0, H + 0.075), "steel_dark",
                  lpv, segments=32, bevel=0.006, axis="Y")
 
 
