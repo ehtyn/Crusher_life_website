@@ -13,7 +13,7 @@ export default function Home() {
   return (
     <main>
       <Hero
-        title="Never wait on a crusher part again."
+        title="Downtime? Never heard of it."
         body="Crusher Life keeps crusher parts on the shelf and priced in the open: belts, screens, liners, rollers. We also sell and repair whole machines. And when something keeps failing, send it to our lab and we'll engineer the fix."
         cta={{ href: "/parts", label: "Shop parts" }}
       />

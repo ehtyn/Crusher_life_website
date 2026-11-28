@@ -10,7 +10,7 @@ let graniteOrderId = "";
 
 test("homepage renders hero and doors", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("h1")).toHaveText("Never wait on a crusher part again.");
+  await expect(page.locator("h1")).toHaveText("Downtime? Never heard of it.");
   const hero = page.getByTestId("hero");
   await expect(hero).toBeVisible();
   await expect(hero).toHaveAttribute("data-hero-state", /^(on|fallback-css|fallback-gradient)$/, { timeout: 20_000 });

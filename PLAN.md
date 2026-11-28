@@ -122,7 +122,7 @@ Admin (`/admin`)
 
 | Place | Text |
 |---|---|
-| Homepage header | Never wait on a crusher part again. |
+| Homepage header | Downtime? Never heard of it. |
 | Homepage paragraph | Crusher Life keeps crusher parts on the shelf and priced in the open: belts, screens, liners, rollers. We also sell and repair whole machines. And when something keeps failing, send it to our lab and we'll engineer the fix. |
 | Homepage button | Shop parts |
 | Navigation | Machines, Parts, Engineering, Sign in |
