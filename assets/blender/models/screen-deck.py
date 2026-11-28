@@ -652,6 +652,10 @@ def build():
         ch.location.y -= cy
     root["cam_el"] = 26.0
     root["cam_fill"] = 0.92
+    import os
+    for k in ("cam_fill", "cam_target_z", "cam_lens"):
+        if os.environ.get("DBG_" + k):
+            root[k] = float(os.environ["DBG_" + k])
     return root
 
 

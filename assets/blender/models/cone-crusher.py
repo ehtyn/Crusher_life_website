@@ -77,13 +77,13 @@ def concave_profile(n=16, seat=0.0):
 # Vertical stack of the crusher (world z)
 # ---------------------------------------------------------------------------
 Z_SKID = 0.28
-Z_SH0, Z_FL0, Z_FL1 = 0.38, 1.10, 1.22   # shell bottom, top flange
-Z_AR1 = 1.52                              # adjustment ring top
-Z_GEAR0, Z_GEAR1 = 1.80, 1.90
-Z_BT = 2.02                               # bowl top
+Z_SH0, Z_FL0, Z_FL1 = 0.38, 1.20, 1.32   # shell bottom, top flange
+Z_AR1 = 1.62                              # adjustment ring top
+Z_GEAR0, Z_GEAR1 = 1.90, 2.00
+Z_BT = 2.12                               # bowl top
 Z_MB = Z_BT - CONCAVE_Z0 - CONCAVE_H      # mantle base
-Z_HT = 2.62                               # hopper top
-Z_CS = 0.75                               # countershaft axis height
+Z_HT = 2.52                               # hopper top
+Z_CS = 0.80                               # countershaft axis height
 CS_THETA = math.radians(-10.0)            # countershaft direction (towards +X)
 SPR_R = 1.17
 N_SPR = 12
@@ -442,7 +442,7 @@ def build_springs(root):
         th = CS_THETA + math.radians(15 + 30 * k)
         x, y = SPR_R * math.cos(th), SPR_R * math.sin(th)
         tag = f"spr{k:02d}"
-        rig.cyl(N(tag + "_rod"), 0.03, 1.22, (x, y, 0.40 + 0.61), "steel_brushed",
+        rig.cyl(N(tag + "_rod"), 0.03, Z_AR1 + 0.10 - 0.40, (x, y, (Z_AR1 + 0.10 + 0.40) / 2), "steel_brushed",
                 root, verts=16, bevel=0.003)
         # bottom: jam nuts + cup seat
         rig.hex_bolt(N(tag + "_nut0"), 0.085, (x, y, 0.53), (0, 0, -1), "bolt", root)
@@ -453,17 +453,18 @@ def build_springs(root):
                    (0.125, 0.58), (0.075, 0.58), (0.072, 0.62), (0.036, 0.62),
                    (0.036, 0.53)],
                   (x, y, 0), "steel_machined", root, segments=40, bevel=0.003)
-        spring(tag, 0.097, 0.024, 0.58, 1.065, 6.25, "steel_brushed", root,
+        spring(tag, 0.097, 0.024, 0.58, Z_FL0 - 0.035, 7.25, "steel_brushed", root,
                (x, y, 0))
         rig.lathe(N(tag + "_seat1"),
-                  [(0.036, 1.04), (0.072, 1.04), (0.075, 1.065), (0.125, 1.065),
-                   (0.142, 1.075), (0.142, Z_FL0), (0.036, Z_FL0), (0.036, 1.04)],
+                  [(0.036, Z_FL0 - 0.06), (0.072, Z_FL0 - 0.06), (0.075, Z_FL0 - 0.035),
+                   (0.125, Z_FL0 - 0.035), (0.142, Z_FL0 - 0.025), (0.142, Z_FL0),
+                   (0.036, Z_FL0), (0.036, Z_FL0 - 0.06)],
                   (x, y, 0), "steel_machined", root, segments=40, bevel=0.003)
         # top: nut on the adjustment ring
         rig.hex_bolt(N(tag + "_nut2"), 0.085, (x, y, Z_AR1), (0, 0, 1), "bolt", root)
         rig.hex_bolt(N(tag + "_nut3"), 0.085, (x, y, Z_AR1 + 0.061), (0, 0, 1),
                      "bolt", root, washer=False)
-        rig.cyl(N(tag + "_rodtip"), 0.026, 0.02, (x, y, 1.62 + 0.01), "steel_machined",
+        rig.cyl(N(tag + "_rodtip"), 0.026, 0.02, (x, y, Z_AR1 + 0.11), "steel_machined",
                 root, verts=16, bevel=0.004)
 
 
@@ -471,8 +472,8 @@ def build_adjustment(root):
     # adjustment ring
     r_in = 0.96
     rig.lathe(N("adj_ring"),
-              [(r_in, Z_FL1), (1.35, Z_FL1), (1.36, Z_FL1 + 0.01), (1.36, 1.355),
-               (1.345, 1.37), (1.36, 1.385), (1.36, Z_AR1 - 0.012), (1.348, Z_AR1),
+              [(r_in, Z_FL1), (1.35, Z_FL1), (1.36, Z_FL1 + 0.01), (1.36, Z_FL1 + 0.135),
+               (1.345, Z_FL1 + 0.15), (1.36, Z_FL1 + 0.165), (1.36, Z_AR1 - 0.012), (1.348, Z_AR1),
                (r_in, Z_AR1), (r_in, Z_FL1)],
               material="carbon_paint", parent=root, segments=160, bevel=0.006)
     # ring top: machined wear strip at inner edge
@@ -484,10 +485,10 @@ def build_adjustment(root):
         lug(f"lug{i}", pv, 1.25, Z_AR1)
     # nameplate
     pv = pivot("plate_pv", math.radians(-40), root)
-    rig.box(N("nameplate"), (0.02, 0.30, 0.09), (1.362, 0, 1.30), "ice_paint", pv,
+    rig.box(N("nameplate"), (0.02, 0.30, 0.09), (1.362, 0, Z_FL1 + 0.075), "ice_paint", pv,
             bevel=0.003)
     for dy in (-0.13, 0.13):
-        rig.cyl(N(f"plate_rivet{dy:+.2f}"), 0.008, 0.01, (1.375, dy, 1.30), "bolt",
+        rig.cyl(N(f"plate_rivet{dy:+.2f}"), 0.008, 0.01, (1.375, dy, Z_FL1 + 0.075), "bolt",
                 pv, axis="X", verts=10, bevel=0.002)
 
     # bowl: threaded body, gear track, top flange
@@ -570,7 +571,7 @@ def build_top(root):
                (1.035, zf), (0.90, zf), (1.20, Z_HT - 0.075), (1.20, Z_HT - 0.04),
                (1.175, Z_HT - 0.04), (1.175, Z_HT - 0.075), (0.875, zf + 0.012),
                (0.86, zf + 0.012), (0.86, Z_BT)],
-              material="carbon_paint", parent=root, segments=160, bevel=0.005)
+              material="graphite_paint", parent=root, segments=160, bevel=0.005)
     rig.lathe(N("hopper_rim"),
               [(1.165, Z_HT - 0.045), (1.24, Z_HT - 0.045), (1.25, Z_HT - 0.035),
                (1.25, Z_HT - 0.01), (1.24, Z_HT), (1.175, Z_HT), (1.165, Z_HT - 0.01),
@@ -714,7 +715,7 @@ def build():
     build_top(root)
     build_drive(root)
     root["cam_el"] = 20.0
-    root["cam_fill"] = 0.95
+    root["cam_fill"] = 1.08
     root["cam_target_z"] = 0.46
     return root
 
