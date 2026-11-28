@@ -49,6 +49,8 @@ CI (`.github/workflows/ci.yml`) runs all of the above on every pull request.
 
 ## Going live checklist
 
+Full version, with where every secret goes: [SETUP.md](SETUP.md).
+
 1. **Supabase**: create the Crusher Life org and project. Apply migrations
    (`supabase db push --db-url <direct connection URL>`, or let the GitHub Action do it:
    add repository secret `SUPABASE_DB_URL` in the `production` environment). Do NOT apply
