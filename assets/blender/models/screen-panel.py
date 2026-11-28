@@ -226,26 +226,32 @@ def build():
 
     # machined steel wedge stand under the panel's upper end, on a foot plate
     FOOT = 0.012
-    ya, za = to_world(SY / 2 - 0.21, -T_ALL)
+    ya, za = to_world(SY / 2 - 0.15, -T_ALL)
     yb, zb = to_world(SY / 2 - 0.035, -T_ALL)
     za, zb = za - z0, zb - z0
     pts = [(ya, FOOT), (yb, FOOT), (yb, zb), (ya, za)]
-    bm = bmesh.new()
-    w = 0.20
-    vs0 = [bm.verts.new((-w / 2, y, z)) for (y, z) in pts]
-    vs1 = [bm.verts.new((w / 2, y, z)) for (y, z) in pts]
-    bm.faces.new(vs0[::-1])
-    bm.faces.new(vs1)
-    for k in range(4):
-        a_, b_ = k, (k + 1) % 4
-        bm.faces.new((vs0[a_], vs0[b_], vs1[b_], vs1[a_]))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    obj(f"{SLUG}_stand", bm, "steel_machined", root, bevel=0.003)
-    # machined lightening slot on both stand cheeks (dark inset)
+    w = 0.19
     for sx in (-1, 1):
-        rig.box(f"{SLUG}_slot{sx}", (0.002, (yb - ya) * 0.6, 0.02),
-                (sx * (w / 2 + 0.0005), (ya + yb) / 2, FOOT + 0.035), "steel_dark", root,
-                bevel=0.0005)
+        bm = bmesh.new()
+        t2 = 0.008
+        vs0 = [bm.verts.new((sx * w / 2 - t2, y, z)) for (y, z) in pts]
+        vs1 = [bm.verts.new((sx * w / 2 + t2, y, z)) for (y, z) in pts]
+        bm.faces.new(vs0[::-1])
+        bm.faces.new(vs1)
+        for k in range(4):
+            a_, b_ = k, (k + 1) % 4
+            bm.faces.new((vs0[a_], vs0[b_], vs1[b_], vs1[a_]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        obj(f"{SLUG}_cheek{sx}", bm, "steel_machined", root, bevel=0.002)
+    # tie bars between the cheeks
+    yc = (ya + yb) / 2
+    for (yy, zz) in ((yc, FOOT + 0.05), (yc + 0.03, (za + zb) / 2 - 0.02)):
+        rig.cyl(f"{SLUG}_tie{int(zz * 1000)}", 0.009, w + 0.02, (0, yy, zz), "steel_brushed",
+                root, axis="X", verts=24, bevel=0.001)
+        for sx in (-1, 1):
+            rig.cyl(f"{SLUG}_nut{int(zz * 1000)}{sx}", 0.012, 0.008,
+                    (sx * (w / 2 + 0.012), yy, zz), "bolt", root, axis="X", verts=6,
+                    bevel=0.001)
     # graphite foot plate with cap screws
     fy = (yb - ya) + 0.06
     rig.box(f"{SLUG}_foot", (w + 0.06, fy, FOOT), (0, (ya + yb) / 2, FOOT / 2),
@@ -257,7 +263,7 @@ def build():
                          (0, 0, 1), "bolt", root)
 
     root["cam_el"] = 30.0
-    root["cam_fill"] = 0.80
+    root["cam_fill"] = 0.86
     root["cam_target_z"] = 0.5
     return root
 

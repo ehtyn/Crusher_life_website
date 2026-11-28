@@ -206,7 +206,7 @@ def spoked_wheel(tag, sx, parent, sheave):
 # --------------------------------------------------------------------------
 def build():
     root = rig.new_root(SLUG)
-    root["cam_el"] = 27.0
+    root["cam_el"] = 30.0
     root["cam_az"] = 35.0
     root["cam_fill"] = 0.84
     root["cam_target_z"] = 0.48
@@ -345,8 +345,7 @@ def build():
     pr = 0.41
     for k in range(13):
         ang = math.radians(128 - k * (128 + 28) / 12)
-        pit.append((cy - pr * math.cos(ang) * -1 if False else cy + pr * math.cos(math.pi - ang) * -1,
-                    cz + pr * math.sin(ang)))
+        pit.append((cy + pr * math.cos(ang), cz + pr * math.sin(ang)))
     pit += [(0.18, 0.78), (0.16, 0.5)]
     prism_yz("pitman", pit, -XI + 0.06, XI - 0.06, "graphite_paint", root, 0.012)
     toothed_die("die_swing", 2 * XI - 0.14, SW_BOT, SW_TOP, -1, root)
