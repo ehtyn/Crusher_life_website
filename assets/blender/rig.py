@@ -158,7 +158,7 @@ MATERIALS = {
     # ice-grey markings / small labels plates (use sparingly)
     "ice_paint": dict(color=hex_lin(ICE), metallic=0.0, rough=0.4),
     # floor (do not use on models)
-    "floor": dict(color=hex_lin("#08090B"), metallic=0.0, rough=0.34,
+    "floor": dict(color=hex_lin("#3C4046"), metallic=0.0, rough=0.34,
                   rough_var=0.05, spec=0.35),
 }
 
@@ -547,7 +547,7 @@ def setup_lighting(target, radius, key_az=0.0, cam_az=35.0, scale=1.0):
     az, el = math.radians(key_az), math.radians(45)
     pos = t + d * Vector((math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el)))
     spot_angle = 2 * math.atan(1.3 * R / d)
-    lights["key"] = _light("key_spot", "SPOT", 1450.0 * (d ** 2) / 16.0 * scale, pos,
+    lights["key"] = _light("key_spot", "SPOT", 2100.0 * (d ** 2) / 16.0 * scale, pos,
                            t + Vector((0, 0, -0.15 * R)),
                            color=(1.0, 0.975, 0.95), group="key",
                            spot_size=spot_angle, spot_blend=0.65,
@@ -565,6 +565,10 @@ def setup_lighting(target, radius, key_az=0.0, cam_az=35.0, scale=1.0):
     lights["rim2"] = _light("rim_area2", "AREA", 120.0 * (rd ** 2) / 10.0 * scale, rpos2,
                             t + Vector((0, 0, 0.2 * R)), color=ice, group="rim",
                             shape="RECTANGLE", size=R * 1.2, size_y=R * 0.4)
+    # rim lights only outline the subject: they never light the floor, so
+    # the floor pool comes from the key spot alone
+    for k in ("rim", "rim2"):
+        lights[k].light_linking.receiver_collection = _floor_exclusion()
     # reflection cards: a long overhead strip and a side strip
     lights["card_top"] = _card("card_top", (R * 3.5, R * 1.2),
                                t + Vector((0, R * 0.8, R * 2.6)), t,
