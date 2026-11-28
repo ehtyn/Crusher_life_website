@@ -76,6 +76,9 @@ Rules the site follows:
 - `sku_aliases`: workspace, sku, alias_sku, optional alias_name.
 - `orders`, `order_items`: workspace, buyer, Stripe ids, Acrium order id, list price,
   discount applied per line, `customer_order_number`, `customer_note`, status.
+- `tax_rates`: region (or default), percent. `workspaces.tax_exempt` flag.
+- `freight_rules`: category (or all), type (`per_order`, `per_unit`, `quoted`),
+  amount; plus a free-freight threshold setting.
 - `inquiries`: type (machine sale, repair, engineering), contact, message, files, status.
 
 Enforced in the database, not only in the UI: members see only their own workspace's
@@ -106,12 +109,20 @@ Admin (`/admin`)
   and order paperwork for that workspace only.
 - Orders and inquiries.
 - Product photo upload (fallback where Acrium has no image).
+- Tax and freight settings:
+  - Tax: a default rate plus optional rates per state or province; workspaces can be
+    marked tax-exempt.
+  - Freight: rules by item category, each a flat amount per order, an amount per
+    unit, or "quoted after order"; optional free-freight threshold.
+  - Checkout shows tax and freight as separate lines, computed on the server. An
+    order containing a "quoted after order" item is paid for parts and tax, and
+    flagged in the admin inbox for a freight quote.
 
 ## 6. Copy
 
 | Place | Text |
 |---|---|
-| Homepage header | Down is expensive. We're open. |
+| Homepage header | Crusher parts in stock. Order online. |
 | Homepage paragraph | Crusher Life keeps crusher parts on the shelf and priced in the open: belts, screens, liners, rollers. We also sell and repair whole machines. And when something keeps failing, send it to our lab and we'll engineer the fix. |
 | Homepage button | Shop parts |
 | Navigation | Machines, Parts, Engineering, Sign in |
@@ -120,8 +131,8 @@ Admin (`/admin`)
 | Engineering header | Send us what keeps breaking. |
 | Cart field | Your order number (optional) |
 
-Alternate homepage headers: "The parts counter that never closes." /
-"In stock beats on order."
+Alternate homepage headers: "Belts, screens, liners, rollers. In stock." /
+"Crusher parts on the shelf, prices on the page."
 
 ## 7. 3D assets (Blender)
 
@@ -161,7 +172,7 @@ The orchestrating session sequences phases, settles conflicts and reports.
 ## 10. Needed before launch (none block the build)
 
 1. Crusher Life Supabase org and project.
-2. Stripe account keys; how tax and freight are charged.
+2. Stripe account keys. Tax rates and freight rules entered in the admin panel.
 3. Crusher Life workspace in Acrium, an API key with "Allow writes", and inventory
    entered with the `Machine` / `Part` category convention.
 4. Final Acrium write-API examples from the Acrium team.
