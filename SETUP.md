@@ -20,10 +20,14 @@ leaked and generate a new one.
 
 ## Accounts you need
 
-1. **Supabase**: an organisation and one project for Crusher Life (database, login, file storage).
-2. **Vercel**: a project connected to this GitHub repository. Scheduled jobs run every
-   5 and 10 minutes (`vercel.json`), which needs a Vercel plan that allows cron jobs
-   more often than once a day.
+1. **Supabase**: an organisation and one project for Crusher Life (database, login, file
+   storage). The free plan is the intended plan. Know its limits: a monthly cap on data
+   transferred out, a database size cap, and projects that sit idle for a week can be
+   paused. The inventory sync runs every few minutes, which keeps the project active.
+   Check current limits on Supabase's pricing page.
+2. **Vercel**: a project on a **paid plan**, connected to this GitHub repository. Scheduled
+   jobs run every 5 and 10 minutes (`vercel.json`); the free plan only allows once a day,
+   and it is for non-commercial use.
 3. **Stripe**: the account that will receive payments.
 4. **Acrium**: a Crusher Life workspace holding the inventory.
 
