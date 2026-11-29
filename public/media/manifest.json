@@ -1,11 +1,11 @@
 {
-  "generated": "2026-11-28T23:59:37Z",
+  "generated": "2026-11-29T00:43:57Z",
   "page_background": "#0B0D10",
   "note": "Every image/video border is exactly #0B0D10 (rgb 11,13,16); place them on that background for seamless edges. Turntables loop seamlessly. Hero intro: play hero-lights-on once (muted, playsinline), poster hero-off, end on hero-on.",
   "files": [
     {
       "path": "/media/hero/hero-lights-on-mobile.mp4",
-      "bytes": 191128,
+      "bytes": 194545,
       "type": "video",
       "width": 1080,
       "height": 1350,
@@ -17,7 +17,7 @@
     },
     {
       "path": "/media/hero/hero-lights-on-mobile.webm",
-      "bytes": 114808,
+      "bytes": 117575,
       "type": "video",
       "width": 1080,
       "height": 1350,
@@ -29,7 +29,7 @@
     },
     {
       "path": "/media/hero/hero-lights-on.mp4",
-      "bytes": 285822,
+      "bytes": 289708,
       "type": "video",
       "width": 1920,
       "height": 1080,
@@ -41,7 +41,7 @@
     },
     {
       "path": "/media/hero/hero-lights-on.webm",
-      "bytes": 148641,
+      "bytes": 151782,
       "type": "video",
       "width": 1920,
       "height": 1080,
@@ -60,28 +60,28 @@
     },
     {
       "path": "/media/hero/hero-off.webp",
-      "bytes": 4018,
+      "bytes": 4022,
       "type": "image",
       "width": 1920,
       "height": 1080
     },
     {
       "path": "/media/hero/hero-on-mobile.webp",
-      "bytes": 51844,
+      "bytes": 52840,
       "type": "image",
       "width": 1080,
       "height": 1350
     },
     {
       "path": "/media/hero/hero-on.webp",
-      "bytes": 71318,
+      "bytes": 72478,
       "type": "image",
       "width": 1920,
       "height": 1080
     },
     {
       "path": "/media/models/cone-crusher-turn.mp4",
-      "bytes": 384977,
+      "bytes": 421366,
       "type": "video",
       "width": 960,
       "height": 720,
@@ -93,7 +93,7 @@
     },
     {
       "path": "/media/models/cone-crusher-turn.webm",
-      "bytes": 467008,
+      "bytes": 497519,
       "type": "video",
       "width": 960,
       "height": 720,
@@ -105,7 +105,7 @@
     },
     {
       "path": "/media/models/cone-crusher.webp",
-      "bytes": 70956,
+      "bytes": 72384,
       "type": "image",
       "width": 1600,
       "height": 1200
