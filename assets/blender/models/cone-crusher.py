@@ -4,7 +4,7 @@ Real scale (metres). Bottom to top: I-beam skid with bolted base plates,
 ribbed main frame, countershaft housing + V-belt sheave + cobalt belt guard
 and drive motor on the +X side, ring of double-acting hydraulic tramp-release
 cylinders (clevis-pinned to frame brackets and to the adjustment ring, with
-port blocks, hoses, a manifold ring and a nitrogen accumulator), adjustment ring, threaded bowl with gear track and two
+port blocks, hoses, a manifold ring and a nitrogen accumulator each), adjustment ring, threaded bowl with gear track and two
 hydraulic adjustment drives, feed hopper. Through the hopper the cobalt
 mantle and its feed plate are visible.
 
@@ -445,11 +445,56 @@ def pin(name, parent, x, z, r, length):
                 "steel_machined", parent, axis="Y", verts=20, bevel=0.002)
 
 
+def accumulator(tag, pv, x, a, z_port=0.70, z0=0.76, dist=0.21, r=0.055):
+    """Bladder accumulator beside a cylinder barrel (pivot frame, barrel axis
+    at (x, 0)). Sits at angle `a` from the radial direction, `dist` from the
+    barrel axis; bottle from z0 up; port block on the barrel at z_port."""
+    d = Vector((math.cos(a), math.sin(a), 0))
+    c = Vector((x, 0, 0))
+    b = c + d * dist
+    # port block + short hard line with an elbow up into the bottle's port
+    rig.box(N(f"{tag}_aport"), (0.06, 0.07, 0.07), tuple(c + d * 0.125 + Vector((0, 0, z_port))),
+            "graphite_paint", pv, rot=(0, 0, a), bevel=0.004)
+    rig.cyl(N(f"{tag}_afit"), 0.016, 0.02, tuple(c + d * 0.163 + Vector((0, 0, z_port))),
+            "steel_machined", pv, rot=(0, 0, a), axis="X", verts=6, bevel=0.002)
+    line = catmull([tuple(c + d * 0.165 + Vector((0, 0, z_port))),
+                    tuple(c + d * (dist - 0.012) + Vector((0, 0, z_port))),
+                    tuple(b + Vector((0, 0, z_port + 0.02))),
+                    tuple(b + Vector((0, 0, z0 - 0.015)))], 6)
+    sweep(f"{tag}_aline", line, 0.011, "steel_brushed", pv, seg=12, smooth_angle=60)
+    rig.cyl(N(f"{tag}_aboss"), 0.02, 0.03, (b.x, b.y, z0 - 0.01), "steel_machined", pv,
+            verts=6, bevel=0.002)
+    # bottle with an ice-grey band, steel charging valve and cap
+    h = 0.18
+    rig.lathe(N(f"{tag}_acc"),
+              [(0, z0), (r * 0.62, z0), (r * 0.9, z0 + 0.01), (r, z0 + 0.035),
+               (r, z0 + h - 0.035), (r * 0.88, z0 + h - 0.012), (r * 0.55, z0 + h),
+               (0, z0 + h + 0.004)],
+              (b.x, b.y, 0), "graphite_paint", pv, segments=40, bevel=0.0,
+              smooth_angle=40)
+    rig.tube(N(f"{tag}_aband"), r + 0.0025, r - 0.002, 0.028, (b.x, b.y, z0 + h - 0.06),
+             "ice_paint", pv, segments=40, bevel=0.0)
+    rig.cyl(N(f"{tag}_avalve"), 0.017, 0.025, (b.x, b.y, z0 + h + 0.014),
+            "steel_machined", pv, verts=6, bevel=0.002)
+    rig.cyl(N(f"{tag}_acap"), 0.021, 0.022, (b.x, b.y, z0 + h + 0.036),
+            "steel_machined", pv, verts=24, bevel=0.004)
+    # clamp bands (barrel + bottle) joined by a strap
+    zc = 0.815
+    rig.tube(N(f"{tag}_aclb"), 0.108, 0.0995, 0.03, (x, 0, zc), "steel_machined", pv,
+             segments=40, bevel=0.002)
+    rig.tube(N(f"{tag}_acla"), r + 0.007, r - 0.0005, 0.03, (b.x, b.y, zc),
+             "steel_machined", pv, segments=32, bevel=0.002)
+    m = c + d * ((0.106 + dist - r - 0.005) / 2)
+    rig.box(N(f"{tag}_astrap"), (dist - r - 0.105, 0.028, 0.026), (m.x, m.y, zc),
+            "steel_machined", pv, rot=(0, 0, a), bevel=0.003)
+
+
 def build_cylinders(root):
     """Ring of double-acting tramp-release cylinders: bottom clevis on a
-    bracket welded to the shell / bottom flange, carbon barrel, chrome rod up
+    bracket welded to the shell / bottom flange, carbon barrel, polished rod up
     through the top flange to a pinned clevis on the adjustment ring, port
-    blocks with hoses to a manifold ring, and a nitrogen accumulator."""
+    blocks with hoses to a manifold ring, and a nitrogen accumulator per
+    cylinder."""
     x = CYL_R
     zb_pin, zt_pin = 0.53, Z_AR1 + 0.10
     z_cap0, z_bar0, z_bar1, z_head1 = 0.60, 0.655, 0.955, 1.01
@@ -485,11 +530,13 @@ def build_cylinders(root):
                         phase=math.pi / 6, center=(x, 0))
         rig.cyl(N(tag + "_gland"), 0.068, 0.028, (x, 0, z_head1 + 0.013),
                 "steel_machined", pv, verts=32, bevel=0.004)
-        # chrome rod: through a bushed bore in the top flange and the
-        # adjustment ring, out through the clevis base into the rod eye
+        # polished rod (steel_machined: mirror chrome only reflects the dark
+        # underside of the flange here and reads black). It runs through a
+        # bushed bore in the top flange and the adjustment ring, out through
+        # the clevis base into the rod eye
         z_rod1 = Z_AR1 + 0.045
         rig.cyl(N(tag + "_rod"), 0.045, z_rod1 - z_head1,
-                (x, 0, (z_head1 + z_rod1) / 2), "chrome", pv, verts=32, bevel=0.002)
+                (x, 0, (z_head1 + z_rod1) / 2), "steel_machined", pv, verts=32, bevel=0.002)
         rig.tube(N(tag + "_bush"), 0.072, 0.0455, 0.016, (x, 0, Z_FL0 - 0.008),
                  "steel_machined", pv, segments=32, bevel=0.002)
         # top: clevis bracket bolted on the adjustment ring, rod eye, pin
@@ -533,6 +580,11 @@ def build_cylinders(root):
             ctrl = [tuple(tip), tuple(out), *mid, (lx, land_y, tee_top + 0.07),
                     (lx, land_y, tee_top)]
             hose(f"{tag}_hose{j}", ctrl, 0.013, pv)
+        # nitrogen accumulator on the free side of the barrel: clamped to the
+        # barrel by a strap bracket, hard-piped into its own cap-end port block
+        # (mirrored beside the countershaft, turned outward beside the motor fan)
+        sa = 1 if k == N_CYL - 1 else -1
+        accumulator(tag, pv, x, math.radians(10 if k == 1 else 35) * sa)
         # manifold ring clamp welded to the bracket end
         rig.tube(N(tag + "_clamp"), RING_PIPE_R + 0.01, RING_PIPE_R, 0.03,
                  (RING_R, 0, z_ring), "steel_machined", pv, segments=24,
@@ -551,38 +603,6 @@ def build_cylinders(root):
         p = Vector((RING_R * math.cos(a), RING_R * math.sin(a), z_ring))
         sweep(f"manifold_plug{k}", [p - t * 0.005, p + t * 0.02], RING_PIPE_R * 1.3,
               "steel_machined", root, seg=6, smooth_angle=20)
-
-    # nitrogen accumulator on the left skid rail, hard-piped to the ring
-    ax, ay = -0.95, -1.25
-    rig.box(N("acc_base"), (0.20, 0.20, 0.02), (ax, ay, Z_SKID + 0.01), "graphite_paint",
-            root, bevel=0.004)
-    for bx in (-1, 1):
-        for by in (-1, 1):
-            rig.hex_bolt(N(f"acc_bb{bx:+d}{by:+d}"), 0.024,
-                         (ax + bx * 0.075, ay + by * 0.075, Z_SKID + 0.02), (0, 0, 1),
-                         "bolt", root)
-    z0 = Z_SKID + 0.02
-    rig.lathe(N("acc_bottle"),
-              [(0, z0), (0.05, z0), (0.07, z0 + 0.015), (0.08, z0 + 0.05),
-               (0.08, z0 + 0.36), (0.072, z0 + 0.40), (0.05, z0 + 0.43),
-               (0.03, z0 + 0.442), (0, z0 + 0.445)],
-              (ax, ay, 0), "graphite_paint", root, segments=48, bevel=0.0,
-              smooth_angle=40)
-    rig.cyl(N("acc_valve"), 0.022, 0.04, (ax, ay, z0 + 0.46), "steel_machined", root,
-            verts=6, bevel=0.002)
-    rig.cyl(N("acc_vcap"), 0.016, 0.03, (ax, ay, z0 + 0.495), "steel_machined", root,
-            verts=16, bevel=0.003)
-    rig.tube(N("acc_label"), 0.0815, 0.079, 0.04, (ax, ay, z0 + 0.25), "ice_paint",
-             root, segments=48, bevel=0.0)
-    th = math.atan2(ay, ax)
-    pv = pivot("acc_pv", th, root)
-    ra = math.hypot(ax, ay)
-    rig.cyl(N("acc_port"), 0.03, 0.05, (ra - 0.09, 0, z_ring), "steel_machined", pv,
-            axis="X", verts=6, bevel=0.003)
-    sweep("acc_line", [(RING_R + 0.01, 0, z_ring), (ra - 0.11, 0, z_ring)], 0.014,
-          "steel_brushed", pv, seg=12)
-    rig.cyl(N("acc_tee"), RING_PIPE_R + 0.008, 0.05, (RING_R + 0.015, 0, z_ring),
-            "steel_machined", pv, axis="X", verts=16, bevel=0.002)
 
 
 def build_adjustment(root):
