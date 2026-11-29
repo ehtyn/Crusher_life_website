@@ -15,7 +15,7 @@ export function PartCard({ product, priority = false }: { product: StorefrontPro
     <article data-testid="product-card" data-sku={product.sku} className="panel-link group flex flex-col">
       <Link href={href} className="block" tabIndex={-1} aria-hidden="true">
         <ProductImage
-          sources={imageSourcesFor(product)}
+          sources={imageSourcesFor(product, undefined, "thumb")}
           label={categoryLabel(product.category)}
           priority={priority}
           className={`aspect-[4/3] border-b border-line ${out ? "opacity-60" : ""}`}
@@ -49,7 +49,7 @@ export function MachineCard({ product, priority = false }: { product: Storefront
   return (
     <article data-testid="product-card" data-sku={product.sku} className="panel-link group relative">
       <ProductImage
-        sources={imageSourcesFor(product)}
+        sources={imageSourcesFor(product, undefined, "thumb")}
         label={categoryLabel(product.category)}
         priority={priority}
         className="aspect-[16/11] border-b border-line transition-transform"

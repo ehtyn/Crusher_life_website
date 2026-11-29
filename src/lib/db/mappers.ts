@@ -5,7 +5,7 @@ const iso = (v: unknown): string => (v instanceof Date ? v.toISOString() : Strin
 const isoOrNull = (v: unknown): string | null => (v == null ? null : iso(v));
 
 export const PRODUCT_COLUMNS =
-  "sku, name, description, price_cents, currency, quantity, unit, category, kind, slug, image_urls, photo_override_url, low_stock_threshold, synced_at";
+  "sku, name, description, price_cents, currency, quantity, unit, category, kind, slug, image_urls, image_thumb_urls, photo_override_url, photo_override_thumb_url, low_stock_threshold, synced_at";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = Record<string, any>;
@@ -23,7 +23,9 @@ export function mapProduct(r: Row): Product {
     kind: r.kind,
     slug: r.slug,
     imageUrls: r.image_urls ?? [],
+    imageThumbUrls: r.image_thumb_urls ?? [],
     photoOverrideUrl: r.photo_override_url ?? null,
+    photoOverrideThumbUrl: r.photo_override_thumb_url ?? null,
     lowStockThreshold: r.low_stock_threshold == null ? null : Number(r.low_stock_threshold),
     syncedAt: iso(r.synced_at),
   };

@@ -15,13 +15,24 @@ interface ImageFields {
   name: string;
   category: string | null;
   imageUrls: string[];
+  imageThumbUrls?: string[];
   photoOverrideUrl: string | null;
+  photoOverrideThumbUrl?: string | null;
 }
 
-/** photoOverrideUrl, then imageUrls[0], then the category render. Deduplicated, empties dropped. */
-export function imageSourcesFor(p: ImageFields, base = MODELS_BASE): string[] {
+/**
+ * photoOverrideUrl, then imageUrls[0], then the category render. Deduplicated, empties dropped.
+ * variant "thumb" (listing cards) prefers each photo's thumbnail and falls back to its detail
+ * URL (rows synced before derivatives existed); "detail" (product pages) uses the detail URL.
+ */
+export function imageSourcesFor(p: ImageFields, base = MODELS_BASE, variant: "thumb" | "detail" = "detail"): string[] {
   const slug = mediaSlugForProduct(p.category, p.name);
-  const list = [p.photoOverrideUrl, p.imageUrls[0], slug ? modelStill(slug, base) : null];
+  const thumb = variant === "thumb";
+  const list = [
+    thumb ? p.photoOverrideThumbUrl || p.photoOverrideUrl : p.photoOverrideUrl,
+    thumb ? p.imageThumbUrls?.[0] || p.imageUrls[0] : p.imageUrls[0],
+    slug ? modelStill(slug, base) : null,
+  ];
   return [...new Set(list.filter((s): s is string => typeof s === "string" && s.trim().length > 0))];
 }
 

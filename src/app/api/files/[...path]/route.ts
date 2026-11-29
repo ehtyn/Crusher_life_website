@@ -49,7 +49,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ path: string[] 
     "Content-Type": contentType,
     "X-Content-Type-Options": "nosniff",
     "Content-Length": String(bytes.byteLength),
-    "Cache-Control": bucket === "product-photos" ? "public, max-age=3600" : "private, no-store",
+    "Cache-Control": bucket === "product-photos" ? "public, max-age=31536000, immutable" : "private, no-store",
   };
   if (bucket === "inquiry-files" || ext === ".pdf") {
     headers["Content-Disposition"] = `attachment; filename="${path.basename(filePath).replace(/[^\w.\-]/g, "_")}"`;

@@ -19,8 +19,15 @@ export function createSupabaseStorage(): StorageProvider {
   }
   return {
     mode: "supabase",
-    async put(bucket: Bucket, path, bytes, contentType) {
-      const { error } = await sb().storage.from(bucket).upload(path, bytes, { contentType, upsert: true });
+    async put(bucket: Bucket, path, bytes, contentType, opts) {
+      // cacheControl is a string of seconds (sent as `max-age=<n>`). Default stays 3600 when unset.
+      const { error } = await sb()
+        .storage.from(bucket)
+        .upload(path, bytes, {
+          contentType,
+          upsert: true,
+          ...(opts?.cacheControlSeconds ? { cacheControl: String(opts.cacheControlSeconds) } : {}),
+        });
       if (error) throw new Error(`Storage upload failed: ${error.message}`);
       return { path };
     },

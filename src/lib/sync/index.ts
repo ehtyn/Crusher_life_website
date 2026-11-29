@@ -3,10 +3,13 @@
 // image URLs, (4) write everything in ONE transaction. A failure at any step before (4)
 // leaves the last good copy untouched.
 import "server-only";
-import { createHash } from "node:crypto";
 import { kindFromCategory, slugForSku } from "../catalog";
 import { withService, q } from "../db";
+import { errorDetail } from "../acrium/errors";
 import { AcriumError, type AcriumClient, type AcriumProduct } from "../acrium/types";
+import { MAX_INPUT_BYTES } from "../images/derive";
+import { storePhoto } from "../images/store";
+import type { StorageProvider } from "../storage/types";
 
 export { getSyncStatus, type SyncStatus } from "./status";
 
@@ -17,50 +20,79 @@ export interface SyncResult {
   upserted: number;
   deactivated: number;
   skipped: number;
+  /** Photos downloaded and re-encoded this run (0 when nothing changed). */
+  imagesStored: number;
+  /** Photos that could not be used (corrupt, too large, download failed); the product syncs without them. */
+  imageErrors: { sku: string; index: number; reason: string }[];
   error: string | null;
   retryAfterSeconds: number | null;
 }
 
+/** One stored photo: `url` is the detail image, `thumbUrl` the card thumbnail. */
+export interface CopiedImage {
+  url: string;
+  thumbUrl: string;
+}
+
 export interface SyncOptions {
   now?: Date;
-  /** Copy a (temporary) Acrium image URL into our storage; return the permanent URL or null. */
-  copyImage?: (url: string, sku: string, index: number) => Promise<string | null>;
+  /**
+   * Copy a (temporary) Acrium image URL into our storage as a thumbnail + detail pair.
+   * Throw (or return null) to skip that photo; the sync carries on without it.
+   */
+  copyImage?: (url: string, sku: string, index: number) => Promise<CopiedImage | null>;
+  /** Storage used by the default copyImage (tests inject a counting one). */
+  storage?: StorageProvider;
 }
 
 const MAX_PAGES = 200;
+const DOWNLOAD_TIMEOUT_MS = 20_000;
 
-const EXT_BY_TYPE: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/avif": "avif" };
+/** Download with a byte cap enforced while streaming, so a hostile or huge file cannot fill memory. */
+async function download(url: string): Promise<Uint8Array> {
+  const res = await fetch(url, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
+  if (!res.ok) throw new Error(`download failed (${res.status})`);
+  const declared = Number(res.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > MAX_INPUT_BYTES) throw new Error("image file too large");
+  if (!res.body) throw new Error("empty response");
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  const reader = res.body.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_INPUT_BYTES) {
+      await reader.cancel();
+      throw new Error("image file too large");
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks);
+}
 
 /**
- * Default copy: site-local URLs (fake/local) are kept as-is. Signed Acrium URLs (valid 15
- * minutes) are downloaded right away into the product-photos bucket; only the stored public
- * URL is kept, never the signed one. Any failure stores nothing.
+ * Default copy: site-local URLs (fake/local renders under /media) are already small and are kept
+ * as-is. Signed Acrium URLs (valid 15 minutes) are downloaded right away, re-encoded to a
+ * thumbnail + detail WebP and stored in product-photos; the original bytes are never stored and
+ * the signed URL is never kept. File names embed the content hash, so a changed photo gets new names.
  */
-const defaultCopyImage: NonNullable<SyncOptions["copyImage"]> = async (url, sku, index) => {
-  if (url.startsWith("/")) return url;
-  try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
-    if (!res.ok) return null;
-    const contentType = (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
-    const ext = EXT_BY_TYPE[contentType];
-    if (!ext) return null;
-    const bytes = new Uint8Array(await res.arrayBuffer());
-    if (bytes.length === 0) return null;
-    const hash = createHash("sha256").update(bytes).digest("hex").slice(0, 12);
-    const { getStorage } = await import("../storage");
-    const storage = getStorage();
-    const { path } = await storage.put("product-photos", `${slugForSku(sku) || "item"}/${index}-${hash}.${ext}`, bytes, contentType);
-    return storage.publicUrl("product-photos", path);
-  } catch {
-    return null;
-  }
-};
+function makeDefaultCopyImage(storageOverride?: StorageProvider): NonNullable<SyncOptions["copyImage"]> {
+  return async (url, sku, index) => {
+    if (url.startsWith("/")) return { url, thumbUrl: url };
+    const bytes = await download(url);
+    const storage = storageOverride ?? (await import("../storage")).getStorage();
+    const stored = await storePhoto(storage, `${slugForSku(sku) || "item"}/${index}`, bytes);
+    return { url: stored.detailUrl, thumbUrl: stored.thumbUrl };
+  };
+}
 
 interface ExistingRow {
   sku: string;
   slug: string;
   image_paths: string[];
   image_urls: string[];
+  image_thumb_urls: string[];
 }
 
 const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -86,58 +118,74 @@ async function fetchAll(acrium: AcriumClient): Promise<{ items: AcriumProduct[];
   return { items: [...bySku.values()], skipped };
 }
 
-/** Image URLs for products whose image paths changed. Never throws. */
+interface ResolvedImages {
+  urls: string[];
+  thumbUrls: string[];
+}
+
+/** Image URLs for products whose image paths changed. Never throws; a bad photo is logged and skipped. */
 async function resolveImages(
   acrium: AcriumClient,
   items: AcriumProduct[],
   existing: Map<string, ExistingRow>,
   copyImage: NonNullable<SyncOptions["copyImage"]>,
-): Promise<Map<string, string[]>> {
-  const out = new Map<string, string[]>();
+  result: SyncResult,
+): Promise<Map<string, ResolvedImages>> {
+  const out = new Map<string, ResolvedImages>();
   let rateLimited = false;
   for (const p of items) {
     if (rateLimited) break;
     const prev = existing.get(p.sku);
-    // Only when paths change: a path with no image (404) is not retried every sync (rate limit).
+    // Only when paths change: a path with no image (404) or an unusable one is not retried every sync.
+    // Quantity/price edits change updated_at but not the paths, so they never trigger image work.
     const changed = !prev || !sameList(prev.image_paths, p.imagePaths);
     if (!changed) continue;
-    const urls: string[] = [];
+    const resolved: ResolvedImages = { urls: [], thumbUrls: [] };
     for (let i = 0; i < p.imagePaths.length; i++) {
       try {
         const { url } = await acrium.getImageUrl(p.imagePaths[i]);
         const stored = await copyImage(url, p.sku, i);
-        if (stored) urls.push(stored);
+        if (stored) {
+          resolved.urls.push(stored.url);
+          resolved.thumbUrls.push(stored.thumbUrl);
+          if (!url.startsWith("/")) result.imagesStored++;
+        }
       } catch (e) {
         if (e instanceof AcriumError && e.code === "rate_limited") {
           rateLimited = true;
           break;
         }
+        const reason = e instanceof Error ? e.message : "unknown image error";
+        if (errorDetail(e) !== "image_not_found") {
+          console.warn(`[sync] photo skipped for ${p.sku} (#${i}): ${reason}`);
+          result.imageErrors.push({ sku: p.sku, index: i, reason });
+        }
       }
     }
-    if (rateLimited && urls.length === 0 && prev) continue; // keep what we had
-    out.set(p.sku, urls);
+    if (rateLimited && resolved.urls.length === 0 && prev) continue; // keep what we had
+    out.set(p.sku, resolved);
   }
   return out;
 }
 
 export async function syncProducts(acrium: AcriumClient, opts: SyncOptions = {}): Promise<SyncResult> {
   const now = opts.now ?? new Date();
-  const copyImage = opts.copyImage ?? defaultCopyImage;
+  const copyImage = opts.copyImage ?? makeDefaultCopyImage(opts.storage);
   const runId = (await withService((db) => q<{ id: string }>(db, "insert into sync_runs (started_at) values ($1) returning id", [now.toISOString()])))[0].id;
 
-  const result: SyncResult = { ok: false, runId, itemsSeen: 0, upserted: 0, deactivated: 0, skipped: 0, error: null, retryAfterSeconds: null };
+  const result: SyncResult = { ok: false, runId, itemsSeen: 0, upserted: 0, deactivated: 0, skipped: 0, imagesStored: 0, imageErrors: [], error: null, retryAfterSeconds: null };
 
   try {
     const { items, skipped } = await fetchAll(acrium);
     result.itemsSeen = items.length;
     result.skipped = skipped;
 
-    const existingRows = await withService((db) => q<ExistingRow>(db, "select sku, slug, image_paths, image_urls from products"));
+    const existingRows = await withService((db) => q<ExistingRow>(db, "select sku, slug, image_paths, image_urls, image_thumb_urls from products"));
     if (items.length === 0 && existingRows.length > 0) {
       throw new Error("Acrium returned no products; keeping the existing copy");
     }
     const existing = new Map(existingRows.map((r) => [r.sku, r]));
-    const imageUrls = await resolveImages(acrium, items, existing, copyImage);
+    const imageUrls = await resolveImages(acrium, items, existing, copyImage, result);
 
     const counts = await withService(async (db) => {
       const slugOwner = new Map<string, string>(); // slug -> sku
@@ -154,22 +202,24 @@ export async function syncProducts(acrium: AcriumClient, opts: SyncOptions = {})
         slugOwner.set(slug, p.sku);
 
         const prev = existing.get(p.sku);
-        const urls = imageUrls.get(p.sku) ?? prev?.image_urls ?? [];
+        const resolved = imageUrls.get(p.sku);
+        const urls = resolved?.urls ?? prev?.image_urls ?? [];
+        const thumbUrls = resolved?.thumbUrls ?? prev?.image_thumb_urls ?? [];
         await db.query(
           `insert into products (sku, acrium_sku_id, name, description, price_cents, currency, quantity, unit, category, kind, slug,
-             image_paths, image_urls, location, low_stock_threshold, acrium_updated_at, active, synced_at)
-           values ($1,$2,$3,$4,$5,'USD',$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$14,$15,true,$16)
+             image_paths, image_urls, location, low_stock_threshold, acrium_updated_at, active, synced_at, image_thumb_urls)
+           values ($1,$2,$3,$4,$5,'USD',$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$14,$15,true,$16,$17)
            on conflict (sku) do update set
              acrium_sku_id = excluded.acrium_sku_id, name = excluded.name, description = excluded.description,
              price_cents = excluded.price_cents, quantity = excluded.quantity, unit = excluded.unit,
              category = excluded.category, kind = excluded.kind, image_paths = excluded.image_paths,
              image_urls = excluded.image_urls, location = excluded.location,
              low_stock_threshold = excluded.low_stock_threshold, acrium_updated_at = excluded.acrium_updated_at,
-             active = true, synced_at = excluded.synced_at`,
+             active = true, synced_at = excluded.synced_at, image_thumb_urls = excluded.image_thumb_urls`,
           [
             p.sku, p.skuId, p.name, p.description, p.priceCents, p.quantity, p.unit, p.category, kindFromCategory(p.category), slug,
             p.imagePaths, urls, p.location === null || p.location === undefined ? null : JSON.stringify(p.location),
-            p.lowStockThreshold, validDate(p.updatedAt), now.toISOString(),
+            p.lowStockThreshold, validDate(p.updatedAt), now.toISOString(), thumbUrls,
           ],
         );
         upserted++;

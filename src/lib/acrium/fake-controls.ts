@@ -21,6 +21,10 @@ export interface FakeAcriumControls {
   setQuantity(sku: string, quantity: number): void;
   /** Make the next createOrder throw an AcriumError with this code (once). */
   failNextCreateOrder(code: AcriumErrorCode): void;
+  /** Give a product these image paths (and bump its updated_at) so a sync sees a changed photo. */
+  setImagePaths(sku: string, paths: string[]): void;
+  /** Serve these bytes for an image path (as a data: URL from getImageUrl); null removes them. */
+  setImageBytes(path: string, bytes: Uint8Array | null): void;
   /** Back to the seed inventory, no orders, no leads. */
   reset(): void;
   getState(): FakeAcriumState;

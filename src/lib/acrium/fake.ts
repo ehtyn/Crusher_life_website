@@ -22,6 +22,7 @@ interface Internal extends FakeAcriumState {
   nextOrder: number;
   nextLead: number;
   failNext: AcriumErrorCode | null;
+  imageBytes: Record<string, Uint8Array>; // test-only photo bytes by Acrium image path
 }
 
 declare global {
@@ -45,6 +46,7 @@ function freshState(): Internal {
     nextOrder: 1,
     nextLead: 1,
     failNext: null,
+    imageBytes: {},
   };
 }
 
@@ -171,6 +173,8 @@ export function createFakeAcrium(): AcriumClient {
     async getImageUrl(path) {
       const s = state();
       record(s, "grab_image_url");
+      const bytes = s.imageBytes[path];
+      if (bytes) return { url: `data:application/octet-stream;base64,${Buffer.from(bytes).toString("base64")}`, expiresAt: null };
       const owner = s.products.find((p) => p.imagePaths.includes(path));
       const slug = owner ? mediaSlugForProduct(owner.category, owner.name) : null;
       // The fake serves the art team's model renders; parts without one have no photo.
@@ -190,6 +194,18 @@ export function createFakeAcrium(): AcriumClient {
 
 export function fakeAcriumControls(): FakeAcriumControls {
   return {
+    setImagePaths(sku, paths) {
+      const s = state();
+      const p = s.products.find((x) => x.sku === sku);
+      if (!p) throw new Error(`Unknown fake SKU ${sku}`);
+      p.imagePaths = [...paths];
+      touch(s, sku);
+    },
+    setImageBytes(path, bytes) {
+      const s = state();
+      if (bytes) s.imageBytes[path] = bytes;
+      else delete s.imageBytes[path];
+    },
     setQuantity(sku, quantity) {
       const s = state();
       if (!(sku in s.quantities)) throw new Error(`Unknown fake SKU ${sku}`);

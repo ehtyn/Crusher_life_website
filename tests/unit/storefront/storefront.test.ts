@@ -17,7 +17,9 @@ const product = (over: Partial<Product>): Product => ({
   kind: "part",
   slug: "cl-x",
   imageUrls: [],
+  imageThumbUrls: [],
   photoOverrideUrl: null,
+  photoOverrideThumbUrl: null,
   lowStockThreshold: null,
   syncedAt: "2026-11-28T00:00:00Z",
   ...over,
@@ -63,6 +65,13 @@ describe("image sources", () => {
       "/a.jpg",
       "/media/models/liner-set.webp",
     ]);
+  });
+  it("cards use thumbnails, product pages the detail image, old rows fall back to what they have", () => {
+    const p = product({ photoOverrideUrl: "/o.webp", photoOverrideThumbUrl: "/o-t.webp", imageUrls: ["/a.webp"], imageThumbUrls: ["/a-t.webp"], name: "Mantle" });
+    expect(imageSourcesFor(p, undefined, "thumb")).toEqual(["/o-t.webp", "/a-t.webp", "/media/models/liner-set.webp"]);
+    expect(imageSourcesFor(p)).toEqual(["/o.webp", "/a.webp", "/media/models/liner-set.webp"]);
+    const old = product({ imageUrls: ["/a.jpg"], name: "Mantle" });
+    expect(imageSourcesFor(old, undefined, "thumb")).toEqual(["/a.jpg", "/media/models/liner-set.webp"]);
   });
   it("falls back to nothing for unknown categories", () => {
     expect(imageSourcesFor(product({ category: "Part: Hydraulics", name: "Filter kit" }))).toEqual([]);

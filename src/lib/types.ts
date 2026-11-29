@@ -16,8 +16,10 @@ export interface Product {
   category: string | null;
   kind: ProductKind;
   slug: string;
-  imageUrls: string[]; // copied into our storage; may be empty
-  photoOverrideUrl: string | null;
+  imageUrls: string[]; // detail images (~1280 px) in our storage; may be empty
+  imageThumbUrls: string[]; // card thumbnails (~480 px), parallel to imageUrls; empty on rows synced before derivatives
+  photoOverrideUrl: string | null; // admin-uploaded detail image
+  photoOverrideThumbUrl: string | null;
   lowStockThreshold: number | null;
   syncedAt: string; // ISO
 }
